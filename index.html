@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice — A Motor Clinic</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --primary:#00ffb2; --bg:#06080f; --surface:rgba(16,24,40,0.55);
+    --border:rgba(0,255,178,0.2); --text:#e8eef6; --muted:#8b9bb4;
+    --grad-text:linear-gradient(120deg,#ffffff,#00ffb2 55%,#00d4ff); --danger: #ff4d4d;
+  }
+  body{ background:var(--bg); color:var(--text); line-height:1.6; font-family:'Inter','Segoe UI',Arial,sans-serif; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+  body::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image: radial-gradient(circle at 15% 10%, rgba(0,255,178,0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(124,92,255,0.08), transparent 40%); }
+
+  /* Login Screen */
+  #loginScreen { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+  .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .login-box h2 { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 20px; }
+  .login-box input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: #fff; margin-bottom: 15px; outline: none; text-align: center; }
+  .login-box input:focus { border-color: var(--primary); }
+  .login-box button { background: var(--primary); color: #000; padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; }
+  .login-msg { margin-top: 15px; font-size: 0.85rem; font-weight: 600; }
+
+  /* Form Section */
+  .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
+  .form-container h2 { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 20px; font-size: 1.3rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-group { display: flex; flex-direction: column; margin-bottom: 15px;}
+  .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+  .form-group label span { color: var(--danger); } 
+  .form-group input { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; }
+  .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
+  .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 10px; }
+  .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; text-align: center; }
+
+  /* Invoice Section */
+  .invoice-container{ width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; backdrop-filter: blur(14px); display: none; }
+  .header{ display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.5rem; font-weight: 700; text-transform: uppercase; background:var(--grad-text); -webkit-background-clip:text; color:transparent; }
+  .invoice-title{ text-align: right; }
+  .invoice-title h1{ font-family:'Space Grotesk',sans-serif; font-size: 2rem; color: var(--primary); margin-bottom: 5px; }
+  .info-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 40px; }
+  .info-block h3{ color: var(--primary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  table{ width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+  th{ text-align: left; padding: 12px 15px; background: rgba(0,255,178,0.1); color: var(--primary); border-bottom: 2px solid var(--primary); }
+  td{ padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .text-right{ text-align: right; }
+  .total-row td{ font-weight: 700; font-size: 1.1rem; color: #fff; border-bottom: none; padding-top: 20px; }
+  
+  .controls{ position: fixed; bottom: 30px; right: 30px; display: none; flex-direction: column; gap: 10px; z-index: 100; }
+  .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-print{ background: var(--primary); color: #000; }
+  .btn-edit{ background: rgba(255,255,255,0.1); color: #fff; }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    #loginScreen, .form-container, .controls { display: none !important; }
+    .invoice-container { display: block !important; border: none; box-shadow: none; padding: 0; background: transparent; }
+    .brand-text, .invoice-title h1, .info-block h3, th { color: #000 !important; -webkit-text-fill-color: #000; background: none; }
+    th { border-bottom: 2px solid #000; background: #f0f0f0; }
+    td { border-bottom: 1px solid #ddd; }
+  }
+  @media(max-width: 600px){
+    .form-grid { grid-template-columns: 1fr; } 
+    .header{ flex-direction: column; gap: 20px; text-align: center; }
+    .invoice-title{ text-align: center; width: 100%; }
+    .info-grid{ grid-template-columns: 1fr; gap: 20px; }
+    .info-block[style*="text-align: right;"] { text-align: center !important; }
+    .controls{ bottom: 20px; right: 20px; flex-direction: row; }
+    .invoice-container, .form-container { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN SCREEN ================= -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h2>🔒 Admin Login</h2>
+    <div id="emailStep">
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 15px;">Enter your Gmail to receive OTP</p>
+      <input type="email" id="adminEmail" placeholder="Enter your Gmail">
+      <button onclick="sendOTP()">Send OTP</button>
+    </div>
+    <div id="otpStep" style="display: none;">
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 15px;">Check your email for the 6-digit code</p>
+      <input type="text" id="otpInput" placeholder="Enter OTP" maxlength="6">
+      <button onclick="verifyOTP()">Verify & Login</button>
+    </div>
+    <p id="loginMsg" class="login-msg"></p>
+  </div>
+</div>
+
+<!-- ================= MAIN APP ================= -->
+<div id="mainApp" style="display: none; width: 100%; flex-direction: column; align-items: center;">
+  
+  <!-- FORM SECTION -->
+  <div class="form-container" id="formContainer">
+    <h2>Generate Invoice - A Motor Clinic</h2>
+    <div class="form-grid">
+      <div class="form-group"><label>Customer Name <span>*</span></label><input type="text" id="input-name" placeholder="e.g., Rahul Sharma" required></div>
+      <div class="form-group"><label>Customer Phone <span>*</span></label><input type="tel" id="input-phone" placeholder="e.g., 9876543210" required></div>
+    </div>
+    <div class="form-group"><label>Customer Address <span>*</span></label><input type="text" id="input-address" placeholder="e.g., 123 Main St, West Bengal" required></div>
+    <div class="form-group"><label>Service Title (Main) <span>*</span></label><input type="text" id="input-service-title" placeholder="e.g., EV Hub Motor Rewinding" required></div>
+    <div class="form-group"><label>Service Description (Details) <span>*</span></label><input type="text" id="input-service-desc" placeholder="e.g., Motor Type: 2W BLDC" required></div>
+    <div class="form-group"><label>Total Amount (₹) <span>*</span></label><input type="number" id="input-amount" placeholder="e.g., 1500" required></div>
+    <div class="error-msg" id="errorMsg">⚠️ Please fill up all the fields marked with *</div>
+    <button class="btn-generate" onclick="generateInvoice()">Generate Invoice</button>
+  </div>
+
+  <!-- INVOICE SECTION -->
+  <div class="invoice-container" id="invoiceContainer">
+    <div class="header">
+      <div class="brand"><span class="brand-text">A Motor Clinic</span></div>
+      <div class="invoice-title"><h1>INVOICE</h1><p>Invoice #: <span id="inv-number"></span></p><p>Date: <span id="inv-date"></span></p></div>
+    </div>
+    <div class="info-grid">
+      <div class="info-block"><h3>Billed To:</h3><p><strong id="out-name"></strong></p><p id="out-phone"></p><p id="out-address"></p></div>
+      <div class="info-block" style="text-align: right;"><h3>From:</h3><p><strong>A Motor Clinic</strong></p><p>West Bengal, India</p><p>WhatsApp: +91 XXXXX XXXXX</p></div>
+    </div>
+    <table>
+      <thead><tr><th>Description of Service</th><th class="text-right">Qty</th><th class="text-right">Amount (₹)</th></tr></thead>
+      <tbody><tr><td><strong id="out-service-title"></strong><br><span style="color:var(--muted); font-size:0.85rem;" id="out-service-desc"></span></td><td class="text-right">1</td><td class="text-right" id="out-amount"></td></tr></tbody>
+    </table>
+    <table><tr class="total-row"><td colspan="2" class="text-right">Total Amount:</td><td class="text-right">₹ <span id="out-total"></span></td></tr></table>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls" id="controls">
+    <button class="btn btn-edit" onclick="editInvoice()">✏️ Edit</button>
+    <button class="btn btn-print" onclick="saveAndPrint(event)">🖨️ Save & Print PDF</button>
+  </div>
+</div>
+
+<script>
+  // Apps Script Web App URL
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqh0uk6DplARF77iDFi9yuH_HN_s3G-ohxrX8BrAq04GLm7I4uzo0AFFSw-GyKafnB_w/exec";
+  
+  // সেশন টাইম (১০ ঘণ্টা)
+  const SESSION_DURATION_MS = 10 * 60 * 60 * 1000; 
+
+  // ================= সেশন চেক (পেজ লোড হওয়ার সময়) =================
+  window.onload = function() {
+    const loginTime = localStorage.getItem('loginTime');
+    const token = localStorage.getItem('sessionToken');
+    
+    if (loginTime && token) {
+      const timePassed = Date.now() - parseInt(loginTime);
+      
+      if (timePassed < SESSION_DURATION_MS) {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'flex';
+      } else {
+        localStorage.removeItem('loginTime');
+        localStorage.removeItem('sessionToken');
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('mainApp').style.display = 'none';
+      }
+    }
+  };
+
+  // ================= OTP লজিক =================
+  async function sendOTP() {
+    const email = document.getElementById('adminEmail').value.trim();
+    const msg = document.getElementById('loginMsg');
+    if (!email) { msg.style.color = "var(--danger)"; msg.innerText = "Please enter email."; return; }
+
+    msg.style.color = "var(--primary)"; msg.innerText = "Sending OTP...";
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'sendOTP', email: email })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        msg.style.color = "var(--primary)"; msg.innerText = "OTP Sent! Check your email.";
+        document.getElementById('emailStep').style.display = 'none';
+        document.getElementById('otpStep').style.display = 'block';
+      } else {
+        msg.style.color = "var(--danger)"; msg.innerText = data.message;
+      }
+    } catch (e) {
+      msg.style.color = "var(--danger)"; msg.innerText = "Error sending OTP.";
+    }
+  }
+
+  async function verifyOTP() {
+    const otp = document.getElementById('otpInput').value.trim();
+    const msg = document.getElementById('loginMsg');
+    if (otp.length !== 6) { msg.style.color = "var(--danger)"; msg.innerText = "Enter valid 6-digit OTP."; return; }
+
+    msg.style.color = "var(--primary)"; msg.innerText = "Verifying...";
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'verifyOTP', otp: otp })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        localStorage.setItem('loginTime', Date.now().toString());
+        localStorage.setItem('sessionToken', data.token);
+        
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'flex';
+      } else {
+        msg.style.color = "var(--danger)"; msg.innerText = data.message;
+      }
+    } catch (e) {
+      msg.style.color = "var(--danger)"; msg.innerText = "Error verifying OTP.";
+    }
+  }
+
+  // ================= ইনভয়েস লজিক =================
+  function generateInvoice() {
+    const name = document.getElementById('input-name').value.trim();
+    const phone = document.getElementById('input-phone').value.trim();
+    const address = document.getElementById('input-address').value.trim();
+    const serviceTitle = document.getElementById('input-service-title').value.trim();
+    const serviceDesc = document.getElementById('input-service-desc').value.trim();
+    const amount = document.getElementById('input-amount').value.trim();
+
+    if (!name || !phone || !address || !serviceTitle || !serviceDesc || !amount) {
+      document.getElementById('errorMsg').style.display = 'block'; return;
+    }
+    document.getElementById('errorMsg').style.display = 'none';
+
+    document.getElementById('out-name').textContent = name;
+    document.getElementById('out-phone').textContent = phone;
+    document.getElementById('out-address').textContent = address;
+    document.getElementById('out-service-title').textContent = serviceTitle;
+    document.getElementById('out-service-desc').textContent = serviceDesc;
+    document.getElementById('out-amount').textContent = parseFloat(amount).toFixed(2);
+    document.getElementById('out-total').textContent = parseFloat(amount).toFixed(2);
+
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const yyyy = today.getFullYear();
+    
+    const randomSeq = Math.floor(1000 + Math.random() * 9000); 
+    const invoiceNumber = `${dd}${mm}${yyyy}A${randomSeq}`; 
+
+    document.getElementById('inv-date').textContent = `${dd}/${mm}/${yyyy}`;
+    document.getElementById('inv-number').textContent = invoiceNumber;
+
+    document.getElementById('formContainer').style.display = 'none';
+    document.getElementById('invoiceContainer').style.display = 'block';
+    document.getElementById('controls').style.display = 'flex';
+  }
+
+  function editInvoice() {
+    document.getElementById('formContainer').style.display = 'block';
+    document.getElementById('invoiceContainer').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+  }
+
+  async function saveAndPrint(event) {
+    const data = {
+      action: 'saveInvoice',
+      token: localStorage.getItem('sessionToken'),
+      name: document.getElementById('out-name').textContent,
+      phone: document.getElementById('out-phone').textContent,
+      address: document.getElementById('out-address').textContent,
+      serviceTitle: document.getElementById('out-service-title').textContent,
+      serviceDesc: document.getElementById('out-service-desc').textContent,
+      amount: document.getElementById('out-total').textContent,
+      invoiceNumber: document.getElementById('inv-number').textContent,
+      date: document.getElementById('inv-date').textContent
+    };
+
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerText = "Saving...";
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+      const response = await res.json();
+
+      if (response.status === "success") {
+        alert("Saved to Google Sheet & PDF Generated!");
+        window.print();
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        alert("Error: " + response.message);
+        if (response.message && response.message.includes("Session expired")) {
+          localStorage.clear();
+          location.reload();
+        }
+        btn.disabled = false;
+        btn.innerText = "🖨️ Save & Print PDF";
+      }
+    } catch (err) {
+      alert("Error saving data.");
+      btn.disabled = false;
+      btn.innerText = "🖨️ Save & Print PDF";
+    }
+  }
+</script>
+</body>
+</html>
