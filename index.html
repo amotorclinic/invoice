@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Invoice — A Motor Clinic</title>
+<title>Invoice — A MOTOR CLINIC</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -26,7 +26,7 @@
 
   /* Form Section */
   .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
-  .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 22px; font-size: 1.45rem; text-align: center; }
+  .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 22px; font-size: 1.45rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-group { display: flex; flex-direction: column; margin-bottom: 15px;}
   .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
@@ -43,7 +43,7 @@
   .brand-logo-img{ width: 34px; height: 34px; object-fit: contain; }
   .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.5px; color: #111827; text-transform: uppercase; }
   .clinic-meta{ font-size: 0.9rem; color: #1f2937; line-height: 1.45; }
-  .inv-meta-right{ text-align: left; min-width: 210px; font-size: 1.15rem; color: #111827; line-height: 1.5; }
+  .inv-meta-right{ text-align: left; min-width: 220px; font-size: 1.15rem; color: #111827; line-height: 1.5; }
 
   .inv-center-block{ text-align: center; margin: 22px 0 32px; }
   .inv-big-title{ font-family:'Space Grotesk',sans-serif; font-size: 2rem; font-weight: 600; letter-spacing: 1px; color: #111827; margin-bottom: 10px; text-transform: uppercase; }
@@ -100,7 +100,7 @@
   
   <!-- FORM SECTION -->
   <div class="form-container" id="formContainer">
-    <h2 class="form-title-center">A Motor Clinic</h2>
+    <h2 class="form-title-center">A MOTOR CLINIC</h2>
     <div class="form-grid">
       <div class="form-group"><label>Customer Name <span>*</span></label><input type="text" id="input-name" placeholder="e.g., Amal Das" required></div>
       <div class="form-group"><label>Customer Phone <span>*</span></label><input type="tel" id="input-phone" placeholder="e.g., +91 0000000000" required></div>
@@ -118,7 +118,7 @@
     <div class="inv-top">
       <div>
         <div class="brand-row">
-          <img id="clinicLogoImg" src="./logo.png" alt="A Motor Clinic Logo" class="brand-logo-img">
+          <img id="clinicLogoImg" src="./logo.png" alt="A MOTOR CLINIC Logo" class="brand-logo-img">
           <span class="brand-text">MOTOR CLINIC</span>
         </div>
         <div class="clinic-meta">
@@ -254,7 +254,6 @@
     }
   }
 
-  // অন্য দেশের কোড থাকলে সেটাই রাখবে; শুধু 10 ডিজিট নম্বর দিলে +91 যোগ করবে
   function formatPhoneWithCountryCode(rawPhone) {
     const trimmed = rawPhone.trim();
     const digits = trimmed.replace(/\D/g, '');
@@ -268,6 +267,22 @@
       return "+" + digits;
     }
     return "+91 " + trimmed;
+  }
+
+  function buildInvoiceNumberFromDate(dateObj) {
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const yy = String(dateObj.getFullYear()).slice(-2);
+    const hh = String(dateObj.getHours()).padStart(2, '0');
+    const min = String(dateObj.getMinutes()).padStart(2, '0');
+    return `${dd}${mm}${yy}A${hh}${min}`;
+  }
+
+  function formatDisplayDate(dateObj) {
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const yyyy = dateObj.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
   }
 
   function generateInvoice() {
@@ -284,6 +299,7 @@
     document.getElementById('errorMsg').style.display = 'none';
 
     const formattedPhone = formatPhoneWithCountryCode(rawPhone);
+    const now = new Date();
 
     document.getElementById('out-name').textContent = name;
     document.getElementById('out-phone').textContent = formattedPhone;
@@ -293,16 +309,8 @@
     document.getElementById('out-amount').textContent = parseFloat(amount).toFixed(2);
     document.getElementById('out-total').textContent = parseFloat(amount).toFixed(2);
 
-    const today = new Date();
-    const dd = String(today.getDate()).padStart(2, '0');
-    const mm = String(today.getMonth() + 1).padStart(2, '0');
-    const yyyy = today.getFullYear();
-    
-    const randomSeq = Math.floor(1000 + Math.random() * 9000); 
-    const invoiceNumber = `${dd}${mm}${yyyy}A${randomSeq}`; 
-
-    document.getElementById('inv-date').textContent = `${dd}/${mm}/${yyyy}`;
-    document.getElementById('inv-number').textContent = invoiceNumber;
+    document.getElementById('inv-date').textContent = formatDisplayDate(now);
+    document.getElementById('inv-number').textContent = buildInvoiceNumberFromDate(now);
 
     document.getElementById('formContainer').style.display = 'none';
     document.getElementById('invoiceContainer').style.display = 'block';
@@ -316,6 +324,15 @@
   }
 
   async function saveAndPrint(event) {
+    // রিয়েল সাবমিট করার সময়ের ddmmyyAHHMM ও date সেট করা
+    const submitTime = new Date();
+    const finalInvoiceNumber = buildInvoiceNumberFromDate(submitTime);
+    const finalDate = formatDisplayDate(submitTime);
+    const timeFormatted = submitTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    document.getElementById('inv-number').textContent = finalInvoiceNumber;
+    document.getElementById('inv-date').textContent = finalDate;
+
     const data = {
       action: 'saveInvoice',
       token: localStorage.getItem('sessionToken'),
@@ -325,8 +342,9 @@
       serviceTitle: document.getElementById('out-service-title').textContent,
       serviceDesc: document.getElementById('out-service-desc').textContent,
       amount: document.getElementById('out-total').textContent,
-      invoiceNumber: document.getElementById('inv-number').textContent,
-      date: document.getElementById('inv-date').textContent
+      invoiceNumber: finalInvoiceNumber,
+      date: finalDate,
+      submitTime: timeFormatted
     };
 
     const btn = event.target;
@@ -341,6 +359,9 @@
       const response = await res.json();
 
       if (response.success) {
+        if (response.invoiceNumber) {
+          document.getElementById('inv-number').textContent = response.invoiceNumber;
+        }
         alert("Saved to Google Sheet & PDF Generated!");
         window.print();
         setTimeout(() => location.reload(), 1000);
