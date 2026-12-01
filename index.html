@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Invoice — A MOTOR CLINIC</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="./clinic-config.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   :root{
     --primary:#00ffb2; --bg:#06080f; --surface:rgba(16,24,40,0.55);
     --border:rgba(0,255,178,0.2); --text:#e8eef6; --muted:#8b9bb4;
-    --grad-text:linear-gradient(120deg,#ffffff,#00ffb2 55%,#00d4ff); --danger: #ff4d4d;
+    --danger: #ff4d4d;
   }
   body{ background:var(--bg); color:var(--text); line-height:1.6; font-family:'Inter','Segoe UI',Arial,sans-serif; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
   body::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image: radial-gradient(circle at 15% 10%, rgba(0,255,178,0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(124,92,255,0.08), transparent 40%); }
@@ -30,30 +31,49 @@
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-group { display: flex; flex-direction: column; margin-bottom: 15px;}
   .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
-  .form-group label span { color: var(--danger); } 
-  .form-group input { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; }
-  .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
+  .form-group label span { color: var(--danger); }
+  .form-group label .optional-tag { color: var(--muted); font-size: 0.78rem; }
+  .form-group input, .form-group select { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
+  .phone-row { display: flex; gap: 10px; }
+  .country-select { width: 118px !important; flex-shrink: 0; cursor: pointer; }
+  .country-select option { background: #0d1320; color: #fff; }
   .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 10px; }
   .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; text-align: center; }
 
-  /* Invoice Section */
-  .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 40px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); }
-  .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 24px; }
-  .brand-row{ display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-  .brand-logo-img{ width: 34px; height: 34px; object-fit: contain; }
-  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.5px; color: #111827; text-transform: uppercase; }
-  .clinic-meta{ font-size: 0.9rem; color: #1f2937; line-height: 1.45; }
-  .inv-meta-right{ text-align: left; min-width: 220px; font-size: 1.15rem; color: #111827; line-height: 1.5; }
+  /* Invoice Section (Sample Screenshot Layout) */
+  .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 44px 48px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); }
+  .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 42px; }
+  .brand-row{ display: flex; align-items: center; gap: 10px; }
+  .brand-logo-img{ width: 32px; height: 32px; object-fit: contain; }
+  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
 
-  .inv-center-block{ text-align: center; margin: 22px 0 32px; }
-  .inv-big-title{ font-family:'Space Grotesk',sans-serif; font-size: 2rem; font-weight: 600; letter-spacing: 1px; color: #111827; margin-bottom: 10px; text-transform: uppercase; }
-  .customer-inline-lines{ font-size: 1.25rem; color: #111827; line-height: 1.45; }
+  .clinic-meta-right{ text-align: right; font-size: 0.78rem; color: #4b5563; line-height: 1.55; }
+  .clinic-meta-line{ display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .clinic-meta-line:empty{ display: none; }
+  .meta-icon{ width: 13px; height: 13px; flex-shrink: 0; color: #6b7280; }
 
-  table{ width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-  th{ text-align: left; padding: 12px 10px; color: #111827; font-weight: 700; font-size: 0.98rem; border-bottom: 2px solid #111827; }
-  td{ padding: 14px 10px; color: #111827; font-size: 0.98rem; border-bottom: 1px solid #d1d5db; vertical-align: top; }
+  .inv-sub-header{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 36px; }
+  .customer-block{ font-size: 0.92rem; color: #1f2937; line-height: 1.5; }
+  .customer-name{ font-size: 1.15rem; font-weight: 600; color: #111827; margin-bottom: 2px; }
+  .customer-address{ color: #374151; }
+  .customer-contact{ color: #374151; margin-top: 1px; }
+
+  .inv-right-meta{ text-align: right; color: #111827; }
+  .inv-big-title{ font-family:'Space Grotesk',sans-serif; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.6px; color: #111827; text-transform: uppercase; margin-bottom: 6px; }
+  .inv-meta-sub{ font-size: 0.78rem; color: #4b5563; line-height: 1.45; }
+  .inv-meta-sub strong{ color: #111827; font-weight: 600; }
+
+  table{ width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+  th{ text-align: left; padding: 10px 6px; color: #111827; font-weight: 600; font-size: 0.85rem; border-bottom: 1.5px solid #374151; }
+  td{ padding: 12px 6px; color: #1f2937; font-size: 0.88rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
   .text-right{ text-align: right; }
-  .total-row td{ font-weight: 700; font-size: 1.05rem; color: #111827; border-bottom: none; padding-top: 18px; }
+  .service-title-text{ font-weight: 600; color: #111827; display: block; margin-bottom: 2px; }
+  .service-desc-text{ color: #6b7280; font-size: 0.8rem; display: block; }
+
+  .total-table{ margin-bottom: 10px; }
+  .total-row td{ font-weight: 600; font-size: 0.9rem; color: #111827; border-bottom: none; padding-top: 14px; }
+  .total-label{ padding-right: 48px !important; }
 
   .controls{ position: fixed; bottom: 30px; right: 30px; display: none; flex-direction: column; gap: 10px; z-index: 100; }
   .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -63,13 +83,15 @@
   @media print {
     body { background: #fff !important; color: #000 !important; padding: 0 !important; }
     body::before, #loginScreen, .form-container, .controls { display: none !important; }
-    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 20px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
+    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 24px 32px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
   }
   @media(max-width: 600px){
     .form-grid { grid-template-columns: 1fr; }
-    .inv-top { flex-direction: column; gap: 16px; }
-    .inv-meta-right { min-width: auto; font-size: 1rem; }
-    .customer-inline-lines { font-size: 1.05rem; }
+    .phone-row { flex-direction: column; }
+    .country-select { width: 100% !important; }
+    .inv-top, .inv-sub-header { flex-direction: column; gap: 16px; }
+    .clinic-meta-right, .inv-right-meta { text-align: left; }
+    .clinic-meta-line { justify-content: flex-start; }
     .controls { bottom: 20px; right: 20px; flex-direction: row; }
     .invoice-container, .form-container { padding: 20px; }
   }
@@ -102,13 +124,31 @@
   <div class="form-container" id="formContainer">
     <h2 class="form-title-center">A MOTOR CLINIC</h2>
     <div class="form-grid">
-      <div class="form-group"><label>Customer Name <span>*</span></label><input type="text" id="input-name" placeholder="e.g., Amal Das" required></div>
-      <div class="form-group"><label>Customer Phone <span>*</span></label><input type="tel" id="input-phone" placeholder="e.g., +91 0000000000" required></div>
+      <div class="form-group"><label>Customer Name <span>*</span></label><input type="text" id="input-name" placeholder="Customer full name" required></div>
+      <div class="form-group">
+        <label>Customer Phone <span>*</span></label>
+        <div class="phone-row">
+          <select id="input-country-code" class="country-select" aria-label="Country Code">
+            <option value="+91" selected>🇮🇳 +91</option>
+            <option value="+880">🇧🇩 +880</option>
+            <option value="+1">🇺🇸 +1</option>
+            <option value="+44">🇬🇧 +44</option>
+            <option value="+971">🇦🇪 +971</option>
+            <option value="+966">🇸🇦 +966</option>
+            <option value="+977">🇳🇵 +977</option>
+            <option value="+65">🇸🇬 +65</option>
+          </select>
+          <input type="tel" id="input-phone" placeholder="Mobile number" required>
+        </div>
+      </div>
     </div>
-    <div class="form-group"><label>Customer Address <span>*</span></label><input type="text" id="input-address" placeholder="e.g., 123 Main St, West Bengal" required></div>
-    <div class="form-group"><label>Service Title (Main) <span>*</span></label><input type="text" id="input-service-title" placeholder="e.g., EV Hub Motor Rewinding" required></div>
-    <div class="form-group"><label>Service Description (Details) <span>*</span></label><input type="text" id="input-service-desc" placeholder="e.g., Motor Type: 2W BLDC" required></div>
-    <div class="form-group"><label>Total Amount (₹) <span>*</span></label><input type="number" id="input-amount" placeholder="e.g., 1500" required></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Customer Address <span>*</span></label><input type="text" id="input-address" placeholder="Customer address" required></div>
+      <div class="form-group"><label>Customer Gmail <span class="optional-tag">(Optional)</span></label><input type="email" id="input-email" placeholder="example@gmail.com"></div>
+    </div>
+    <div class="form-group"><label>Service Title (Main) <span>*</span></label><input type="text" id="input-service-title" placeholder="Main service title" required></div>
+    <div class="form-group"><label>Service Description (Details) <span>*</span></label><input type="text" id="input-service-desc" placeholder="Service details" required></div>
+    <div class="form-group"><label>Total Amount (₹) <span>*</span></label><input type="number" id="input-amount" placeholder="0.00" required></div>
     <div class="error-msg" id="errorMsg">⚠️ Please fill up all the fields marked with *</div>
     <button class="btn-generate" onclick="generateInvoice()">Generate Invoice</button>
   </div>
@@ -116,30 +156,46 @@
   <!-- INVOICE SECTION -->
   <div class="invoice-container" id="invoiceContainer">
     <div class="inv-top">
-      <div>
-        <div class="brand-row">
-          <img id="clinicLogoImg" src="./logo.png" alt="A MOTOR CLINIC Logo" class="brand-logo-img">
-          <span class="brand-text">MOTOR CLINIC</span>
-        </div>
-        <div class="clinic-meta">
-          <div>Contact Number: +91 0000000000</div>
-          <div>Email ID: a.contactcare@gmail.com</div>
-          <div>Kolkata, West Bengal, India</div>
-        </div>
+      <div class="brand-row">
+        <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
+        <span class="brand-text" id="clinic-brand-name"></span>
       </div>
 
-      <div class="inv-meta-right">
-        <div>Invoice Number: <span id="inv-number"></span></div>
-        <div>Date: <span id="inv-date"></span></div>
+      <div class="clinic-meta-right">
+        <div class="clinic-meta-line" id="clinic-address-row">
+          <span id="clinic-address"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
+        </div>
+        <div class="clinic-meta-line" id="clinic-phone-row">
+          <span id="clinic-phone"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+          </svg>
+        </div>
+        <div class="clinic-meta-line" id="clinic-email-row">
+          <span id="clinic-email"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10h5v-2h-5c-4.34 0-8-3.66-8-8s3.66-8 8-8 8 3.66 8 8v1.43c0 .79-.71 1.57-1.5 1.57s-1.5-.78-1.5-1.57V12c0-2.76-2.24-5-5-5s-5 2.24-5 5 2.24 5 5 5c1.38 0 2.64-.56 3.54-1.47.65.89 1.77 1.47 2.96 1.47 1.97 0 3.5-1.6 3.5-3.57V12c0-5.52-4.48-10-10-10zm0 13c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/>
+          </svg>
+        </div>
       </div>
     </div>
 
-    <div class="inv-center-block">
-      <div class="inv-big-title">INVOICE</div>
-      <div class="customer-inline-lines">
-        <div id="out-name"></div>
-        <div id="out-phone"></div>
-        <div id="out-address"></div>
+    <div class="inv-sub-header">
+      <div class="customer-block">
+        <div class="customer-name" id="out-name"></div>
+        <div class="customer-address" id="out-address"></div>
+        <div class="customer-contact" id="out-contact"></div>
+      </div>
+
+      <div class="inv-right-meta">
+        <div class="inv-big-title">INVOICE</div>
+        <div class="inv-meta-sub">
+          <div>Invoice #: <strong id="inv-number"></strong></div>
+          <div>Date: <strong id="inv-date"></strong></div>
+        </div>
       </div>
     </div>
 
@@ -154,8 +210,8 @@
       <tbody>
         <tr>
           <td>
-            <strong id="out-service-title"></strong><br>
-            <span style="color:#4b5563; font-size:0.88rem;" id="out-service-desc"></span>
+            <span class="service-title-text" id="out-service-title"></span>
+            <span class="service-desc-text" id="out-service-desc"></span>
           </td>
           <td class="text-right">1</td>
           <td class="text-right" id="out-amount"></td>
@@ -163,9 +219,9 @@
       </tbody>
     </table>
 
-    <table>
+    <table class="total-table">
       <tr class="total-row">
-        <td colspan="2" class="text-right">Total Amount:</td>
+        <td colspan="2" class="text-right total-label">Total Amount:</td>
         <td class="text-right">₹ <span id="out-total"></span></td>
       </tr>
     </table>
@@ -180,9 +236,52 @@
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqh0uk6DplARF77iDFi9yuH_HN_s3G-ohxrX8BrAq04GLm7I4uzo0AFFSw-GyKafnB_w/exec";
-  const SESSION_DURATION_MS = 10 * 60 * 60 * 1000; 
+  const SESSION_DURATION_MS = 10 * 60 * 60 * 1000;
+
+  let currentFormattedPhone = "";
+  let currentCustomerEmail = "";
+
+  function getClinicInfoFromConfig() {
+    const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
+    return {
+      brandName: String(cfg.brandName || "").trim(),
+      logoPath: String(cfg.logoPath || "").trim(),
+      address: String(cfg.address || "").trim(),
+      phone: String(cfg.phone || "").trim(),
+      email: String(cfg.email || "").trim()
+    };
+  }
+
+  function applyClinicConfig() {
+    const info = getClinicInfoFromConfig();
+
+    const logoEl = document.getElementById("clinicLogoImg");
+    if (info.logoPath) {
+      logoEl.src = info.logoPath;
+      logoEl.style.display = "";
+    } else {
+      logoEl.removeAttribute("src");
+      logoEl.style.display = "none";
+    }
+
+    document.getElementById("clinic-brand-name").textContent = info.brandName;
+
+    const addressRow = document.getElementById("clinic-address-row");
+    document.getElementById("clinic-address").textContent = info.address;
+    addressRow.style.display = info.address ? "flex" : "none";
+
+    const phoneRow = document.getElementById("clinic-phone-row");
+    document.getElementById("clinic-phone").textContent = info.phone;
+    phoneRow.style.display = info.phone ? "flex" : "none";
+
+    const emailRow = document.getElementById("clinic-email-row");
+    document.getElementById("clinic-email").textContent = info.email;
+    emailRow.style.display = info.email ? "flex" : "none";
+  }
 
   window.onload = function() {
+    applyClinicConfig();
+
     const loginTime = localStorage.getItem('loginTime');
     const token = localStorage.getItem('sessionToken');
     
@@ -254,19 +353,10 @@
     }
   }
 
-  function formatPhoneWithCountryCode(rawPhone) {
-    const trimmed = rawPhone.trim();
-    const digits = trimmed.replace(/\D/g, '');
-    if (trimmed.startsWith("+")) {
-      return trimmed;
-    }
-    if (digits.length === 10) {
-      return "+91 " + digits;
-    }
-    if (digits.length > 10) {
-      return "+" + digits;
-    }
-    return "+91 " + trimmed;
+  function formatPhoneWithCountryCode(countryCode, rawPhone) {
+    const code = (countryCode || "+91").trim();
+    const cleanedNumber = rawPhone.trim().replace(/^0+/, '');
+    return `${code} ${cleanedNumber}`.trim();
   }
 
   function buildInvoiceNumberFromDate(dateObj) {
@@ -286,9 +376,13 @@
   }
 
   function generateInvoice() {
+    applyClinicConfig();
+
     const name = document.getElementById('input-name').value.trim();
+    const countryCode = document.getElementById('input-country-code').value;
     const rawPhone = document.getElementById('input-phone').value.trim();
     const address = document.getElementById('input-address').value.trim();
+    const email = document.getElementById('input-email').value.trim();
     const serviceTitle = document.getElementById('input-service-title').value.trim();
     const serviceDesc = document.getElementById('input-service-desc').value.trim();
     const amount = document.getElementById('input-amount').value.trim();
@@ -298,12 +392,18 @@
     }
     document.getElementById('errorMsg').style.display = 'none';
 
-    const formattedPhone = formatPhoneWithCountryCode(rawPhone);
+    const formattedPhone = formatPhoneWithCountryCode(countryCode, rawPhone);
     const now = new Date();
 
+    currentFormattedPhone = formattedPhone;
+    currentCustomerEmail = email;
+
     document.getElementById('out-name').textContent = name;
-    document.getElementById('out-phone').textContent = formattedPhone;
     document.getElementById('out-address').textContent = address;
+    document.getElementById('out-contact').textContent = email
+      ? `${formattedPhone} | ${email}`
+      : formattedPhone;
+
     document.getElementById('out-service-title').textContent = serviceTitle;
     document.getElementById('out-service-desc').textContent = serviceDesc;
     document.getElementById('out-amount').textContent = parseFloat(amount).toFixed(2);
@@ -324,7 +424,6 @@
   }
 
   async function saveAndPrint(event) {
-    // রিয়েল সাবমিট করার সময়ের ddmmyyAHHMM ও date সেট করা
     const submitTime = new Date();
     const finalInvoiceNumber = buildInvoiceNumberFromDate(submitTime);
     const finalDate = formatDisplayDate(submitTime);
@@ -336,8 +435,10 @@
     const data = {
       action: 'saveInvoice',
       token: localStorage.getItem('sessionToken'),
+      clinicInfo: getClinicInfoFromConfig(),
       name: document.getElementById('out-name').textContent,
-      phone: document.getElementById('out-phone').textContent,
+      phone: currentFormattedPhone,
+      email: currentCustomerEmail,
       address: document.getElementById('out-address').textContent,
       serviceTitle: document.getElementById('out-service-title').textContent,
       serviceDesc: document.getElementById('out-service-desc').textContent,
