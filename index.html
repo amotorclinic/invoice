@@ -29,16 +29,34 @@
   .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
   .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 22px; font-size: 1.45rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
-  .form-group { display: flex; flex-direction: column; margin-bottom: 15px;}
+  .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
   .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
   .form-group label span { color: var(--danger); }
   .form-group label .optional-tag { color: var(--muted); font-size: 0.78rem; }
   .form-group input, .form-group select { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; font-family: inherit; }
   .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
   .phone-row { display: flex; gap: 10px; }
-  .country-select { width: 118px !important; flex-shrink: 0; cursor: pointer; }
+  .country-select { width: 130px !important; flex-shrink: 0; cursor: pointer; }
   .country-select option { background: #0d1320; color: #fff; }
-  .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 10px; }
+
+  /* Multiple Services Section */
+  .services-wrapper { margin-top: 6px; margin-bottom: 14px; }
+  .service-card { background: rgba(0,0,0,0.22); border: 1px solid rgba(0,255,178,0.14); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .service-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .service-card-title { font-size: 0.85rem; font-weight: 600; color: var(--primary); }
+  .btn-remove-service { background: rgba(255,77,77,0.14); color: #ff7b7b; border: 1px solid rgba(255,77,77,0.35); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .btn-remove-service:hover { background: rgba(255,77,77,0.25); }
+  .service-sub-grid { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+  .service-card .form-group { margin-bottom: 12px; }
+  .service-card .form-group:last-child, .service-sub-grid .form-group { margin-bottom: 0; }
+
+  .services-footer-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .btn-add-service { background: rgba(0,255,178,0.12); color: var(--primary); border: 1px dashed var(--primary); padding: 10px 18px; border-radius: 24px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.25s; }
+  .btn-add-service:hover { background: rgba(0,255,178,0.2); }
+  .live-total-box { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+  .live-total-box span { color: var(--primary); }
+
+  .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 6px; }
   .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; text-align: center; }
 
   /* Invoice Section (Sample Screenshot Layout) */
@@ -50,7 +68,6 @@
 
   .clinic-meta-right{ text-align: right; font-size: 0.78rem; color: #4b5563; line-height: 1.55; }
   .clinic-meta-line{ display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-  .clinic-meta-line:empty{ display: none; }
   .meta-icon{ width: 13px; height: 13px; flex-shrink: 0; color: #6b7280; }
 
   .inv-sub-header{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 36px; }
@@ -86,7 +103,7 @@
     .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 24px 32px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
   }
   @media(max-width: 600px){
-    .form-grid { grid-template-columns: 1fr; }
+    .form-grid, .service-sub-grid { grid-template-columns: 1fr; }
     .phone-row { flex-direction: column; }
     .country-select { width: 100% !important; }
     .inv-top, .inv-sub-header { flex-direction: column; gap: 16px; }
@@ -128,16 +145,7 @@
       <div class="form-group">
         <label>Customer Phone <span>*</span></label>
         <div class="phone-row">
-          <select id="input-country-code" class="country-select" aria-label="Country Code">
-            <option value="+91" selected>🇮🇳 +91</option>
-            <option value="+880">🇧🇩 +880</option>
-            <option value="+1">🇺🇸 +1</option>
-            <option value="+44">🇬🇧 +44</option>
-            <option value="+971">🇦🇪 +971</option>
-            <option value="+966">🇸🇦 +966</option>
-            <option value="+977">🇳🇵 +977</option>
-            <option value="+65">🇸🇬 +65</option>
-          </select>
+          <select id="input-country-code" class="country-select" aria-label="Country Code"></select>
           <input type="tel" id="input-phone" placeholder="Mobile number" required>
         </div>
       </div>
@@ -146,9 +154,14 @@
       <div class="form-group"><label>Customer Address <span>*</span></label><input type="text" id="input-address" placeholder="Customer address" required></div>
       <div class="form-group"><label>Customer Gmail <span class="optional-tag">(Optional)</span></label><input type="email" id="input-email" placeholder="example@gmail.com"></div>
     </div>
-    <div class="form-group"><label>Service Title (Main) <span>*</span></label><input type="text" id="input-service-title" placeholder="Main service title" required></div>
-    <div class="form-group"><label>Service Description (Details) <span>*</span></label><input type="text" id="input-service-desc" placeholder="Service details" required></div>
-    <div class="form-group"><label>Total Amount (₹) <span>*</span></label><input type="number" id="input-amount" placeholder="0.00" required></div>
+
+    <div id="servicesContainer" class="services-wrapper"></div>
+
+    <div class="services-footer-bar">
+      <button type="button" class="btn-add-service" onclick="addServiceRow()">+ Add More Service</button>
+      <div class="live-total-box">Total: ₹ <span id="live-total-amount">0.00</span></div>
+    </div>
+
     <div class="error-msg" id="errorMsg">⚠️ Please fill up all the fields marked with *</div>
     <button class="btn-generate" onclick="generateInvoice()">Generate Invoice</button>
   </div>
@@ -207,16 +220,7 @@
           <th class="text-right">Amount (₹)</th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td>
-            <span class="service-title-text" id="out-service-title"></span>
-            <span class="service-desc-text" id="out-service-desc"></span>
-          </td>
-          <td class="text-right">1</td>
-          <td class="text-right" id="out-amount"></td>
-        </tr>
-      </tbody>
+      <tbody id="out-services-tbody"></tbody>
     </table>
 
     <table class="total-table">
@@ -238,8 +242,283 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqh0uk6DplARF77iDFi9yuH_HN_s3G-ohxrX8BrAq04GLm7I4uzo0AFFSw-GyKafnB_w/exec";
   const SESSION_DURATION_MS = 10 * 60 * 60 * 1000;
 
+  // India (+91) first by default, followed by worldwide country calling codes
+  const COUNTRY_CODES = [
+    { name: "India", code: "+91" },
+    { name: "Afghanistan", code: "+93" },
+    { name: "Albania", code: "+355" },
+    { name: "Algeria", code: "+213" },
+    { name: "Andorra", code: "+376" },
+    { name: "Angola", code: "+244" },
+    { name: "Antigua and Barbuda", code: "+1-268" },
+    { name: "Argentina", code: "+54" },
+    { name: "Armenia", code: "+374" },
+    { name: "Australia", code: "+61" },
+    { name: "Austria", code: "+43" },
+    { name: "Azerbaijan", code: "+994" },
+    { name: "Bahamas", code: "+1-242" },
+    { name: "Bahrain", code: "+973" },
+    { name: "Bangladesh", code: "+880" },
+    { name: "Barbados", code: "+1-246" },
+    { name: "Belarus", code: "+375" },
+    { name: "Belgium", code: "+32" },
+    { name: "Belize", code: "+501" },
+    { name: "Benin", code: "+229" },
+    { name: "Bhutan", code: "+975" },
+    { name: "Bolivia", code: "+591" },
+    { name: "Bosnia and Herzegovina", code: "+387" },
+    { name: "Botswana", code: "+267" },
+    { name: "Brazil", code: "+55" },
+    { name: "Brunei", code: "+673" },
+    { name: "Bulgaria", code: "+359" },
+    { name: "Burkina Faso", code: "+226" },
+    { name: "Burundi", code: "+257" },
+    { name: "Cabo Verde", code: "+238" },
+    { name: "Cambodia", code: "+855" },
+    { name: "Cameroon", code: "+237" },
+    { name: "Canada", code: "+1" },
+    { name: "Central African Republic", code: "+236" },
+    { name: "Chad", code: "+235" },
+    { name: "Chile", code: "+56" },
+    { name: "China", code: "+86" },
+    { name: "Colombia", code: "+57" },
+    { name: "Comoros", code: "+269" },
+    { name: "Congo (Congo-Brazzaville)", code: "+242" },
+    { name: "Costa Rica", code: "+506" },
+    { name: "Croatia", code: "+385" },
+    { name: "Cuba", code: "+53" },
+    { name: "Cyprus", code: "+357" },
+    { name: "Czechia", code: "+420" },
+    { name: "Democratic Republic of the Congo", code: "+243" },
+    { name: "Denmark", code: "+45" },
+    { name: "Djibouti", code: "+253" },
+    { name: "Dominica", code: "+1-767" },
+    { name: "Dominican Republic", code: "+1-809" },
+    { name: "Ecuador", code: "+593" },
+    { name: "Egypt", code: "+20" },
+    { name: "El Salvador", code: "+503" },
+    { name: "Equatorial Guinea", code: "+240" },
+    { name: "Eritrea", code: "+291" },
+    { name: "Estonia", code: "+372" },
+    { name: "Eswatini", code: "+268" },
+    { name: "Ethiopia", code: "+251" },
+    { name: "Fiji", code: "+679" },
+    { name: "Finland", code: "+358" },
+    { name: "France", code: "+33" },
+    { name: "Gabon", code: "+241" },
+    { name: "Gambia", code: "+220" },
+    { name: "Georgia", code: "+995" },
+    { name: "Germany", code: "+49" },
+    { name: "Ghana", code: "+233" },
+    { name: "Greece", code: "+30" },
+    { name: "Grenada", code: "+1-473" },
+    { name: "Guatemala", code: "+502" },
+    { name: "Guinea", code: "+224" },
+    { name: "Guinea-Bissau", code: "+245" },
+    { name: "Guyana", code: "+592" },
+    { name: "Haiti", code: "+509" },
+    { name: "Honduras", code: "+504" },
+    { name: "Hungary", code: "+36" },
+    { name: "Iceland", code: "+354" },
+    { name: "Indonesia", code: "+62" },
+    { name: "Iran", code: "+98" },
+    { name: "Iraq", code: "+964" },
+    { name: "Ireland", code: "+353" },
+    { name: "Israel", code: "+972" },
+    { name: "Italy", code: "+39" },
+    { name: "Jamaica", code: "+1-876" },
+    { name: "Japan", code: "+81" },
+    { name: "Jordan", code: "+962" },
+    { name: "Kazakhstan", code: "+7" },
+    { name: "Kenya", code: "+254" },
+    { name: "Kiribati", code: "+686" },
+    { name: "Kuwait", code: "+965" },
+    { name: "Kyrgyzstan", code: "+996" },
+    { name: "Laos", code: "+856" },
+    { name: "Latvia", code: "+371" },
+    { name: "Lebanon", code: "+961" },
+    { name: "Lesotho", code: "+266" },
+    { name: "Liberia", code: "+231" },
+    { name: "Libya", code: "+218" },
+    { name: "Liechtenstein", code: "+423" },
+    { name: "Lithuania", code: "+370" },
+    { name: "Luxembourg", code: "+352" },
+    { name: "Madagascar", code: "+261" },
+    { name: "Malawi", code: "+265" },
+    { name: "Malaysia", code: "+60" },
+    { name: "Maldives", code: "+960" },
+    { name: "Mali", code: "+223" },
+    { name: "Malta", code: "+356" },
+    { name: "Marshall Islands", code: "+692" },
+    { name: "Mauritania", code: "+222" },
+    { name: "Mauritius", code: "+230" },
+    { name: "Mexico", code: "+52" },
+    { name: "Micronesia", code: "+691" },
+    { name: "Moldova", code: "+373" },
+    { name: "Monaco", code: "+377" },
+    { name: "Mongolia", code: "+976" },
+    { name: "Montenegro", code: "+382" },
+    { name: "Morocco", code: "+212" },
+    { name: "Mozambique", code: "+258" },
+    { name: "Myanmar", code: "+95" },
+    { name: "Namibia", code: "+264" },
+    { name: "Nauru", code: "+674" },
+    { name: "Nepal", code: "+977" },
+    { name: "Netherlands", code: "+31" },
+    { name: "New Zealand", code: "+64" },
+    { name: "Nicaragua", code: "+505" },
+    { name: "Niger", code: "+227" },
+    { name: "Nigeria", code: "+234" },
+    { name: "North Korea", code: "+850" },
+    { name: "North Macedonia", code: "+389" },
+    { name: "Norway", code: "+47" },
+    { name: "Oman", code: "+968" },
+    { name: "Pakistan", code: "+92" },
+    { name: "Palau", code: "+680" },
+    { name: "Palestine", code: "+970" },
+    { name: "Panama", code: "+507" },
+    { name: "Papua New Guinea", code: "+675" },
+    { name: "Paraguay", code: "+595" },
+    { name: "Peru", code: "+51" },
+    { name: "Philippines", code: "+63" },
+    { name: "Poland", code: "+48" },
+    { name: "Portugal", code: "+351" },
+    { name: "Qatar", code: "+974" },
+    { name: "Romania", code: "+40" },
+    { name: "Russia", code: "+7" },
+    { name: "Rwanda", code: "+250" },
+    { name: "Saint Kitts and Nevis", code: "+1-869" },
+    { name: "Saint Lucia", code: "+1-758" },
+    { name: "Saint Vincent and the Grenadines", code: "+1-784" },
+    { name: "Samoa", code: "+685" },
+    { name: "San Marino", code: "+378" },
+    { name: "Sao Tome and Principe", code: "+239" },
+    { name: "Saudi Arabia", code: "+966" },
+    { name: "Senegal", code: "+221" },
+    { name: "Serbia", code: "+381" },
+    { name: "Seychelles", code: "+248" },
+    { name: "Sierra Leone", code: "+232" },
+    { name: "Singapore", code: "+65" },
+    { name: "Slovakia", code: "+421" },
+    { name: "Slovenia", code: "+386" },
+    { name: "Solomon Islands", code: "+677" },
+    { name: "Somalia", code: "+252" },
+    { name: "South Africa", code: "+27" },
+    { name: "South Korea", code: "+82" },
+    { name: "South Sudan", code: "+211" },
+    { name: "Spain", code: "+34" },
+    { name: "Sri Lanka", code: "+94" },
+    { name: "Sudan", code: "+249" },
+    { name: "Suriname", code: "+597" },
+    { name: "Sweden", code: "+46" },
+    { name: "Switzerland", code: "+41" },
+    { name: "Syria", code: "+963" },
+    { name: "Taiwan", code: "+886" },
+    { name: "Tajikistan", code: "+992" },
+    { name: "Tanzania", code: "+255" },
+    { name: "Thailand", code: "+66" },
+    { name: "Timor-Leste", code: "+670" },
+    { name: "Togo", code: "+228" },
+    { name: "Tonga", code: "+676" },
+    { name: "Trinidad and Tobago", code: "+1-868" },
+    { name: "Tunisia", code: "+216" },
+    { name: "Turkey", code: "+90" },
+    { name: "Turkmenistan", code: "+993" },
+    { name: "Tuvalu", code: "+688" },
+    { name: "Uganda", code: "+256" },
+    { name: "Ukraine", code: "+380" },
+    { name: "United Arab Emirates", code: "+971" },
+    { name: "United Kingdom", code: "+44" },
+    { name: "United States", code: "+1" },
+    { name: "Uruguay", code: "+598" },
+    { name: "Uzbekistan", code: "+998" },
+    { name: "Vanuatu", code: "+678" },
+    { name: "Vatican City", code: "+379" },
+    { name: "Venezuela", code: "+58" },
+    { name: "Vietnam", code: "+84" },
+    { name: "Yemen", code: "+967" },
+    { name: "Zambia", code: "+260" },
+    { name: "Zimbabwe", code: "+263" }
+  ];
+
   let currentFormattedPhone = "";
   let currentCustomerEmail = "";
+  let currentServicesList = [];
+  let currentTotalAmount = "0.00";
+
+  function populateCountryCodes() {
+    const selectEl = document.getElementById("input-country-code");
+    selectEl.innerHTML = "";
+    COUNTRY_CODES.forEach((item, index) => {
+      const opt = document.createElement("option");
+      opt.value = item.code;
+      opt.textContent = `${item.code} (${item.name})`;
+      if (index === 0) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  function updateLiveTotal() {
+    const cards = document.querySelectorAll(".service-card");
+    let sum = 0;
+    cards.forEach(card => {
+      const val = parseFloat(card.querySelector(".svc-amount").value);
+      if (!isNaN(val) && val > 0) {
+        sum += val;
+      }
+    });
+    document.getElementById("live-total-amount").textContent = sum.toFixed(2);
+  }
+
+  function refreshServiceLabels() {
+    const cards = document.querySelectorAll(".service-card");
+    cards.forEach((card, idx) => {
+      card.querySelector(".service-card-title").textContent = `Service #${idx + 1}`;
+      const removeBtn = card.querySelector(".btn-remove-service");
+      removeBtn.style.display = cards.length > 1 ? "inline-block" : "none";
+    });
+  }
+
+  function addServiceRow(prefill = {}) {
+    const container = document.getElementById("servicesContainer");
+    const card = document.createElement("div");
+    card.className = "service-card";
+    card.innerHTML = `
+      <div class="service-card-header">
+        <span class="service-card-title">Service</span>
+        <button type="button" class="btn-remove-service" onclick="removeServiceRow(this)">Remove</button>
+      </div>
+      <div class="form-group">
+        <label>Service Title (Main) <span>*</span></label>
+        <input type="text" class="svc-title" placeholder="Main service title" value="${prefill.title || ""}" required>
+      </div>
+      <div class="form-group">
+        <label>Service Description (Details) <span>*</span></label>
+        <input type="text" class="svc-desc" placeholder="Service details" value="${prefill.desc || ""}" required>
+      </div>
+      <div class="service-sub-grid">
+        <div class="form-group">
+          <label>Qty <span>*</span></label>
+          <input type="number" class="svc-qty" min="1" step="1" placeholder="1" value="${prefill.qty || "1"}" required>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹) <span>*</span></label>
+          <input type="number" class="svc-amount" min="0" step="0.01" placeholder="0.00" value="${prefill.amount || ""}" oninput="updateLiveTotal()" required>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+    refreshServiceLabels();
+    updateLiveTotal();
+  }
+
+  function removeServiceRow(btn) {
+    const cards = document.querySelectorAll(".service-card");
+    if (cards.length <= 1) return;
+    btn.closest(".service-card").remove();
+    refreshServiceLabels();
+    updateLiveTotal();
+  }
 
   function getClinicInfoFromConfig() {
     const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
@@ -280,6 +559,8 @@
   }
 
   window.onload = function() {
+    populateCountryCodes();
+    addServiceRow();
     applyClinicConfig();
 
     const loginTime = localStorage.getItem('loginTime');
@@ -383,20 +664,49 @@
     const rawPhone = document.getElementById('input-phone').value.trim();
     const address = document.getElementById('input-address').value.trim();
     const email = document.getElementById('input-email').value.trim();
-    const serviceTitle = document.getElementById('input-service-title').value.trim();
-    const serviceDesc = document.getElementById('input-service-desc').value.trim();
-    const amount = document.getElementById('input-amount').value.trim();
 
-    if (!name || !rawPhone || !address || !serviceTitle || !serviceDesc || !amount) {
-      document.getElementById('errorMsg').style.display = 'block'; return;
+    const serviceCards = Array.from(document.querySelectorAll(".service-card"));
+    const services = [];
+    let totalSum = 0;
+    let hasInvalidService = false;
+
+    serviceCards.forEach(card => {
+      const title = card.querySelector(".svc-title").value.trim();
+      const desc = card.querySelector(".svc-desc").value.trim();
+      const qtyRaw = card.querySelector(".svc-qty").value.trim();
+      const amtRaw = card.querySelector(".svc-amount").value.trim();
+
+      const qtyNum = parseInt(qtyRaw, 10);
+      const amtNum = parseFloat(amtRaw);
+
+      if (!title || !desc || isNaN(qtyNum) || qtyNum < 1 || isNaN(amtNum) || amtNum < 0) {
+        hasInvalidService = true;
+        return;
+      }
+
+      totalSum += amtNum;
+      services.push({
+        title: title,
+        desc: desc,
+        qty: qtyNum,
+        amount: amtNum.toFixed(2)
+      });
+    });
+
+    if (!name || !rawPhone || !address || hasInvalidService || services.length === 0) {
+      document.getElementById('errorMsg').style.display = 'block';
+      return;
     }
     document.getElementById('errorMsg').style.display = 'none';
 
     const formattedPhone = formatPhoneWithCountryCode(countryCode, rawPhone);
     const now = new Date();
+    const formattedTotal = totalSum.toFixed(2);
 
     currentFormattedPhone = formattedPhone;
     currentCustomerEmail = email;
+    currentServicesList = services;
+    currentTotalAmount = formattedTotal;
 
     document.getElementById('out-name').textContent = name;
     document.getElementById('out-address').textContent = address;
@@ -404,11 +714,26 @@
       ? `${formattedPhone} | ${email}`
       : formattedPhone;
 
-    document.getElementById('out-service-title').textContent = serviceTitle;
-    document.getElementById('out-service-desc').textContent = serviceDesc;
-    document.getElementById('out-amount').textContent = parseFloat(amount).toFixed(2);
-    document.getElementById('out-total').textContent = parseFloat(amount).toFixed(2);
+    const tbody = document.getElementById('out-services-tbody');
+    tbody.innerHTML = "";
+    services.forEach(svc => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>
+          <span class="service-title-text"></span>
+          <span class="service-desc-text"></span>
+        </td>
+        <td class="text-right"></td>
+        <td class="text-right"></td>
+      `;
+      tr.querySelector(".service-title-text").textContent = svc.title;
+      tr.querySelector(".service-desc-text").textContent = svc.desc;
+      tr.children[1].textContent = svc.qty;
+      tr.children[2].textContent = svc.amount;
+      tbody.appendChild(tr);
+    });
 
+    document.getElementById('out-total').textContent = formattedTotal;
     document.getElementById('inv-date').textContent = formatDisplayDate(now);
     document.getElementById('inv-number').textContent = buildInvoiceNumberFromDate(now);
 
@@ -440,9 +765,10 @@
       phone: currentFormattedPhone,
       email: currentCustomerEmail,
       address: document.getElementById('out-address').textContent,
-      serviceTitle: document.getElementById('out-service-title').textContent,
-      serviceDesc: document.getElementById('out-service-desc').textContent,
-      amount: document.getElementById('out-total').textContent,
+      services: currentServicesList,
+      serviceTitle: currentServicesList.map(s => s.title).join(", "),
+      serviceDesc: currentServicesList.map(s => `${s.title} (${s.desc} x${s.qty} - ₹${s.amount})`).join(" | "),
+      amount: currentTotalAmount,
       invoiceNumber: finalInvoiceNumber,
       date: finalDate,
       submitTime: timeFormatted
