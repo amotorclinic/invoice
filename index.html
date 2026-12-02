@@ -1,418 +1,862 @@
-// =====================================================
-// A MOTOR CLINIC — Invoice Backend (Electric Motor Repair)
-// =====================================================
-
-const SPREADSHEET_ID = "1J5iAOa9D0jjYcuwCG-k00BCvmN0V6qzLFvAlL7_uFvs";
-const SHEET_NAME = "Invoices";   // ⚠️ নতুন নাম — পুরনো "Sheet1" ডেটা সুরক্ষিত থাকবে
-const FOLDER_ID = "12OfVhxnlBjPLsOVI0Nys2alPwKa_o0B5";
-const ADMIN_EMAILS = ["office.amaldas@gmail.com"];  // একাধিক হলে comma দিয়ে দিন
-
-const HEADERS = [
-  "SL", "PHONE NUMBER", "NAME",
-  "MOTOR MAKE", "MOTOR TYPE", "CAPACITY", "SERIAL NO", "PHASE",
-  "DATED", "INVOICE NUMBER",
-  "PARTS TOTAL", "LABOUR TOTAL", "REWINDING TOTAL", "OTHER TOTAL",
-  "SUBTOTAL", "DISCOUNT", "GST", "GRAND TOTAL",
-  "PAID", "BALANCE", "PAYMENT MODE", "NEXT SERVICE", "PDF"
-];
-
-const SESSION_CACHE_KEY = "admin_session_token";
-const SESSION_DURATION_SEC = 36000; // 10 hours
-
-function jsonResponse(data) {
-  return ContentService.createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-// ================= POST HANDLER =================
-function doPost(e) {
-  try {
-    if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse({ success: false, message: "Invalid request." });
-    }
-    const data = JSON.parse(e.postData.contents);
-    const action = data.action;
-
-    if (action === "sendOTP")   return jsonResponse(sendOTP(data.email));
-    if (action === "verifyOTP") return jsonResponse(verifyOTP(data.otp));
-
-    if (action === "saveInvoice") {
-      const cache = CacheService.getScriptCache();
-      const validToken = cache.get(SESSION_CACHE_KEY);
-      if (!validToken || validToken !== data.token) {
-        return jsonResponse({ success: false, message: "Session expired! Please login again." });
-      }
-      const result = saveOrUpdateInvoice(data);
-      return jsonResponse({
-        success: true,
-        pdfUrl: result.pdfUrl,
-        invoiceNumber: result.invoiceNumber
-      });
-    }
-
-    return jsonResponse({ success: false, message: "Invalid action!" });
-  } catch (error) {
-    return jsonResponse({ success: false, message: error.toString() });
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice — A MOTOR CLINIC</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="./clinic-config.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --primary:#00ffb2; --bg:#06080f; --surface:rgba(16,24,40,0.55);
+    --border:rgba(0,255,178,0.2); --text:#e8eef6; --muted:#8b9bb4;
+    --danger: #ff4d4d;
   }
-}
+  body{ background:var(--bg); color:var(--text); line-height:1.6; font-family:'Inter','Segoe UI',Arial,sans-serif; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+  body::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image: radial-gradient(circle at 15% 10%, rgba(0,255,178,0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(124,92,255,0.08), transparent 40%); }
 
-// ================= OTP SYSTEM =================
-function sendOTP(email) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  const allowed = ADMIN_EMAILS.map(x => String(x).toLowerCase());
-  if (!allowed.includes(cleanEmail)) {
-    return { success: false, message: "Unauthorized Email!" };
+  /* Login */
+  #loginScreen { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+  .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .login-box h2 { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 20px; }
+  .login-box input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: #fff; margin-bottom: 15px; outline: none; text-align: center; }
+  .login-box input:focus { border-color: var(--primary); }
+  .login-box button { background: var(--primary); color: #000; padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; }
+  .login-msg { margin-top: 15px; font-size: 0.85rem; font-weight: 600; }
+
+  /* Form */
+  .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
+  .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 22px; font-size: 1.45rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+  .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+  .form-group label span { color: var(--danger); }
+  .form-group label .optional-tag { color: var(--muted); font-size: 0.78rem; }
+  .form-group input, .form-group select { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
+  .form-group input[readonly] { background: rgba(0,255,178,0.06); color: var(--primary); font-weight: 600; }
+  .phone-row { display: flex; gap: 10px; }
+  .country-select { width: 130px !important; flex-shrink: 0; cursor: pointer; }
+  .country-select option { background: #0d1320; color: #fff; }
+  .section-divider { margin: 24px 0 14px; padding-top: 16px; border-top: 1px dashed var(--border); font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--primary); font-weight: 700; }
+
+  /* Services */
+  .services-wrapper { margin-top: 6px; margin-bottom: 14px; }
+  .service-card { background: rgba(0,0,0,0.22); border: 1px solid rgba(0,255,178,0.14); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .service-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .service-card-title { font-size: 0.85rem; font-weight: 600; color: var(--primary); }
+  .btn-remove-service { background: rgba(255,77,77,0.14); color: #ff7b7b; border: 1px solid rgba(255,77,77,0.35); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .btn-remove-service:hover { background: rgba(255,77,77,0.25); }
+  .service-sub-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .service-card .form-group { margin-bottom: 12px; }
+  .service-card .form-group:last-child, .service-sub-grid .form-group { margin-bottom: 0; }
+
+  .services-footer-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .btn-add-service { background: rgba(0,255,178,0.12); color: var(--primary); border: 1px dashed var(--primary); padding: 10px 18px; border-radius: 24px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.25s; }
+  .btn-add-service:hover { background: rgba(0,255,178,0.2); }
+  .live-total-box { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .live-total-box strong { color: var(--primary); font-size: 0.95rem; }
+
+  .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 6px; }
+  .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; text-align: center; }
+
+  /* Invoice */
+  .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 44px 48px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); }
+  .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 30px; }
+  .brand-row{ display: flex; align-items: center; gap: 10px; }
+  .brand-logo-img{ width: 32px; height: 32px; object-fit: contain; }
+  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
+
+  .clinic-meta-right{ text-align: right; font-size: 0.78rem; color: #4b5563; line-height: 1.55; }
+  .clinic-meta-line{ display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .meta-icon{ width: 13px; height: 13px; flex-shrink: 0; color: #6b7280; }
+
+  .inv-sub-header{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 20px; }
+  .customer-block{ font-size: 0.92rem; color: #1f2937; line-height: 1.5; }
+  .customer-name{ font-size: 1.15rem; font-weight: 600; color: #111827; margin-bottom: 2px; }
+  .customer-address{ color: #374151; }
+  .customer-contact{ color: #374151; margin-top: 1px; }
+
+  .inv-right-meta{ text-align: right; color: #111827; }
+  .inv-big-title{ font-family:'Space Grotesk',sans-serif; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.6px; color: #111827; text-transform: uppercase; margin-bottom: 6px; }
+  .inv-meta-sub{ font-size: 0.78rem; color: #4b5563; line-height: 1.45; }
+  .inv-meta-sub strong{ color: #111827; font-weight: 600; }
+
+  .motor-block{ margin: 0 0 22px 0; padding: 12px 16px; background: #f9fafb; border-left: 3px solid #00a876; border-radius: 6px; }
+  .motor-block .block-label{ font-size: 0.72rem; color: #6b7280; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .motor-grid{ font-size: 0.85rem; color: #1f2937; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+  .motor-grid span strong { color: #111827; font-weight: 600; }
+
+  table{ width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  th{ text-align: left; padding: 10px 6px; color: #111827; font-weight: 600; font-size: 0.85rem; border-bottom: 1.5px solid #374151; }
+  td{ padding: 10px 6px; color: #1f2937; font-size: 0.88rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  .text-right{ text-align: right; }
+  .service-title-text{ font-weight: 600; color: #111827; display: block; margin-bottom: 2px; }
+  .service-desc-text{ color: #6b7280; font-size: 0.8rem; display: block; }
+  .category-header td { background: #f3f4f6 !important; font-weight: 700; font-size: 0.72rem; color: #111827; padding: 6px !important; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: none; }
+
+  .total-table{ margin-bottom: 10px; }
+  .total-table td { padding: 6px 6px; border-bottom: none; font-size: 0.88rem; }
+  .total-row td{ font-weight: 700; font-size: 0.95rem; color: #111827; padding-top: 12px; border-top: 1.5px solid #374151; }
+  .balance-row td { font-weight: 700; color: #dc2626; font-size: 0.95rem; }
+
+  .controls{ position: fixed; bottom: 30px; right: 30px; display: none; flex-direction: column; gap: 10px; z-index: 100; }
+  .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-print{ background: var(--primary); color: #000; }
+  .btn-edit{ background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+
+  @media print {
+    body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+    body::before, #loginScreen, .form-container, .controls { display: none !important; }
+    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 24px 32px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
   }
+  @media(max-width: 600px){
+    .form-grid, .service-sub-grid { grid-template-columns: 1fr; }
+    .phone-row { flex-direction: column; }
+    .country-select { width: 100% !important; }
+    .inv-top, .inv-sub-header { flex-direction: column; gap: 16px; }
+    .clinic-meta-right, .inv-right-meta { text-align: left; }
+    .clinic-meta-line { justify-content: flex-start; }
+    .controls { bottom: 20px; right: 20px; flex-direction: row; }
+    .invoice-container, .form-container { padding: 20px; }
+    .motor-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
 
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const cache = CacheService.getScriptCache();
-  cache.put("admin_otp", otp, 300);
-  cache.remove("otp_attempts");
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h2>🔒 Admin Login</h2>
+    <div id="emailStep">
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 15px;">Enter your Gmail to receive OTP</p>
+      <input type="email" id="adminEmail" placeholder="Enter your Gmail">
+      <button onclick="sendOTP()">Send OTP</button>
+    </div>
+    <div id="otpStep" style="display: none;">
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 15px;">Check your email for the 6-digit code</p>
+      <input type="text" id="otpInput" placeholder="Enter OTP" maxlength="6">
+      <button onclick="verifyOTP()">Verify & Login</button>
+    </div>
+    <p id="loginMsg" class="login-msg"></p>
+  </div>
+</div>
 
-  try {
-    MailApp.sendEmail({
-      to: cleanEmail,
-      subject: "🔐 A MOTOR CLINIC — Login OTP",
-      htmlBody: `
-        <div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-          <h2 style="color: #00a876;">A MOTOR CLINIC</h2>
-          <p>Your One-Time Password (OTP) is:</p>
-          <h1 style="color: #333; letter-spacing: 5px; background: #f4f4f4; padding: 10px; display: inline-block;">${otp}</h1>
-          <p>This OTP is valid for <b>5 minutes</b>.</p>
+<!-- MAIN -->
+<div id="mainApp" style="display: none; width: 100%; flex-direction: column; align-items: center;">
+
+  <!-- FORM -->
+  <div class="form-container" id="formContainer">
+    <h2 class="form-title-center">A MOTOR CLINIC</h2>
+
+    <!-- Customer -->
+    <div class="form-grid">
+      <div class="form-group"><label>Customer Name <span>*</span></label><input type="text" id="input-name" placeholder="Customer full name" required></div>
+      <div class="form-group">
+        <label>Customer Phone <span>*</span></label>
+        <div class="phone-row">
+          <select id="input-country-code" class="country-select" aria-label="Country Code"></select>
+          <input type="tel" id="input-phone" placeholder="Mobile number" required>
         </div>
-      `
-    });
-    return { success: true, message: "OTP Sent Successfully!" };
-  } catch (error) {
-    return { success: false, message: "Failed to send OTP: " + error.toString() };
-  }
-}
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Customer Address <span>*</span></label><input type="text" id="input-address" placeholder="Customer address" required></div>
+      <div class="form-group"><label>Customer Email <span class="optional-tag">(Optional)</span></label><input type="email" id="input-email" placeholder="example@gmail.com"></div>
+    </div>
 
-function verifyOTP(inputOTP) {
-  const cache = CacheService.getScriptCache();
-  const savedOTP = cache.get("admin_otp");
-  if (!savedOTP) return { success: false, message: "OTP expired. Request a new one." };
+    <!-- Motor Details -->
+    <div class="section-divider">Motor Details</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Motor Make / Brand</label><input type="text" id="input-motor-make" placeholder="e.g., Crompton, Kirloskar"></div>
+      <div class="form-group">
+        <label>Motor Type</label>
+        <select id="input-motor-type">
+          <option value="">-- Select --</option>
+          <option>AC Induction</option>
+          <option>DC Motor</option>
+          <option>Submersible</option>
+          <option>Servo Motor</option>
+          <option>Slip Ring</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Capacity</label><input type="text" id="input-capacity" placeholder="e.g., 2 HP / 1.5 KW"></div>
+      <div class="form-group">
+        <label>Phase</label>
+        <select id="input-phase">
+          <option value="">-- Select --</option>
+          <option>1φ (Single Phase)</option>
+          <option>3φ (Three Phase)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Serial / Model No</label><input type="text" id="input-serial" placeholder="e.g., SN-12345"></div>
+      <div class="form-group"><label>Next Service Due</label><input type="date" id="input-next-service"></div>
+    </div>
 
-  let attempts = Number(cache.get("otp_attempts") || 0) + 1;
-  if (attempts > 5) {
-    cache.remove("admin_otp");
-    cache.remove("otp_attempts");
-    return { success: false, message: "Too many wrong attempts. Request a new OTP." };
-  }
+    <!-- Work / Services -->
+    <div class="section-divider">Work &amp; Charges</div>
+    <div id="servicesContainer" class="services-wrapper"></div>
 
-  if (String(inputOTP) === savedOTP) {
-    cache.remove("admin_otp");
-    cache.remove("otp_attempts");
-    const token = Utilities.getUuid();
-    cache.put(SESSION_CACHE_KEY, token, SESSION_DURATION_SEC);
-    return { success: true, message: "Login Successful!", token: token };
-  }
-  cache.put("otp_attempts", attempts, 300);
-  return { success: false, message: "Incorrect OTP. Attempts left: " + (5 - attempts) };
-}
+    <div class="services-footer-bar">
+      <button type="button" class="btn-add-service" onclick="addServiceRow()">+ Add More Item</button>
+    </div>
 
-// ================= HELPERS =================
-function normalizePhoneForDisplay(rawPhone) {
-  const str = String(rawPhone || "").trim();
-  if (!str) return "";
-  if (str.startsWith("+")) return str;
-  const digits = str.replace(/\D/g, "");
-  if (digits.length === 10) return "+91 " + digits;
-  if (digits.length > 10) return "+" + digits;
-  return "+91 " + str;
-}
+    <!-- Billing -->
+    <div class="section-divider">Billing</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Discount Type</label>
+        <select id="discountType" onchange="updateLiveTotal()">
+          <option value="flat">₹ Flat</option>
+          <option value="percent">% Percent</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Discount Value</label><input type="number" id="discountValue" value="0" min="0" step="0.01" oninput="updateLiveTotal()"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>GST %</label><input type="number" id="gstPercent" value="0" min="0" max="28" step="0.01" oninput="updateLiveTotal()"></div>
+      <div class="form-group"><label>Advance Paid (₹)</label><input type="number" id="paidAmount" value="0" min="0" step="0.01" oninput="updateLiveTotal()"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Payment Mode</label>
+        <select id="paymentMode">
+          <option>Cash</option>
+          <option>UPI</option>
+          <option>Card</option>
+          <option>Bank Transfer</option>
+          <option>Pending</option>
+        </select>
+      </div>
+      <div class="form-group" style="justify-content: flex-end;">
+        <div class="live-total-box" style="padding: 10px 0;">
+          Sub: ₹<span id="live-subtotal">0.00</span> &nbsp;|&nbsp;
+          Disc: -₹<span id="live-discount">0.00</span> &nbsp;|&nbsp;
+          GST: ₹<span id="live-gst">0.00</span><br>
+          <strong>Grand Total: ₹<span id="live-total-amount">0.00</span></strong>
+        </div>
+      </div>
+    </div>
 
-function formatServerInvoiceNumber(now) {
-  const tz = Session.getScriptTimeZone() || "Asia/Kolkata";
-  const dd = Utilities.formatDate(now, tz, "dd");
-  const mm = Utilities.formatDate(now, tz, "MM");
-  const yy = Utilities.formatDate(now, tz, "yy");
-  const hhmm = Utilities.formatDate(now, tz, "HHmm");
-  return `${dd}${mm}${yy}A${hhmm}`;
-}
+    <div class="error-msg" id="errorMsg">⚠️ Please fill up all the fields marked with *</div>
+    <button class="btn-generate" onclick="generateInvoice()">Generate Invoice</button>
+  </div>
 
-function formatServerDate(now) {
-  const tz = Session.getScriptTimeZone() || "Asia/Kolkata";
-  return Utilities.formatDate(now, tz, "dd/MM/yyyy");
-}
+  <!-- INVOICE PREVIEW -->
+  <div class="invoice-container" id="invoiceContainer">
+    <div class="inv-top">
+      <div class="brand-row">
+        <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
+        <span class="brand-text" id="clinic-brand-name"></span>
+      </div>
+      <div class="clinic-meta-right">
+        <div class="clinic-meta-line" id="clinic-address-row">
+          <span id="clinic-address"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        </div>
+        <div class="clinic-meta-line" id="clinic-phone-row">
+          <span id="clinic-phone"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+        </div>
+        <div class="clinic-meta-line" id="clinic-email-row">
+          <span id="clinic-email"></span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10h5v-2h-5c-4.34 0-8-3.66-8-8s3.66-8 8-8 8 3.66 8 8v1.43c0 .79-.71 1.57-1.5 1.57s-1.5-.78-1.5-1.57V12c0-2.76-2.24-5-5-5s-5 2.24-5 5 2.24 5 5 5c1.38 0 2.64-.56 3.54-1.47.65.89 1.77 1.47 2.96 1.47 1.97 0 3.5-1.6 3.5-3.57V12c0-5.52-4.48-10-10-10zm0 13c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>
+        </div>
+      </div>
+    </div>
 
-function formatServerTime(now) {
-  const tz = Session.getScriptTimeZone() || "Asia/Kolkata";
-  return Utilities.formatDate(now, tz, "hh:mm a");
-}
+    <div class="inv-sub-header">
+      <div class="customer-block">
+        <div class="customer-name" id="out-name"></div>
+        <div class="customer-address" id="out-address"></div>
+        <div class="customer-contact" id="out-contact"></div>
+      </div>
+      <div class="inv-right-meta">
+        <div class="inv-big-title">INVOICE</div>
+        <div class="inv-meta-sub">
+          <div>Invoice #: <strong id="inv-number"></strong></div>
+          <div>Date: <strong id="inv-date"></strong></div>
+        </div>
+      </div>
+    </div>
 
-// ================= SERVER-SIDE TOTAL RECALC =================
-function computeTotals(data) {
-  const services = Array.isArray(data.services) ? data.services : [];
-  const totals = { Parts: 0, Labour: 0, Rewinding: 0, Other: 0 };
-  let subtotal = 0;
+    <div class="motor-block" id="motorBlock" style="display:none;">
+      <div class="block-label">Motor Details</div>
+      <div class="motor-grid" id="motorDetailsGrid"></div>
+    </div>
 
-  const normalized = services.map(svc => {
-    const qty = Number(svc.qty) || 0;
-    const rate = Number(svc.rate) || 0;
-    const amount = (rate > 0 && qty > 0) ? rate * qty : (Number(svc.amount) || 0);
-    let cat = String(svc.category || "Other");
-    if (!totals.hasOwnProperty(cat)) cat = "Other";
-    totals[cat] += amount;
-    subtotal += amount;
-    return {
-      category: cat,
-      title: String(svc.title || ""),
-      desc: String(svc.desc || ""),
-      qty: qty,
-      rate: rate,
-      amount: Math.round(amount * 100) / 100
-    };
-  });
+    <table>
+      <thead>
+        <tr>
+          <th>Description of Work</th>
+          <th class="text-right">Qty</th>
+          <th class="text-right">Rate (₹)</th>
+          <th class="text-right">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="out-services-tbody"></tbody>
+    </table>
 
-  const discType = String(data.discountType || "flat");
-  const discVal = Number(data.discountValue) || 0;
-  const discount = discType === "percent" ? (subtotal * discVal / 100) : discVal;
-  const taxable = Math.max(0, subtotal - discount);
+    <table class="total-table">
+      <tr><td colspan="3" class="text-right">Subtotal:</td><td class="text-right">₹ <span id="out-subtotal">0.00</span></td></tr>
+      <tr><td colspan="3" class="text-right">Discount:</td><td class="text-right">- ₹ <span id="out-discount">0.00</span></td></tr>
+      <tr><td colspan="3" class="text-right">GST:</td><td class="text-right">₹ <span id="out-gst">0.00</span></td></tr>
+      <tr class="total-row"><td colspan="3" class="text-right">Grand Total:</td><td class="text-right">₹ <span id="out-total">0.00</span></td></tr>
+      <tr><td colspan="3" class="text-right">Advance Paid:</td><td class="text-right">₹ <span id="out-paid">0.00</span></td></tr>
+      <tr class="balance-row"><td colspan="3" class="text-right">Balance Due:</td><td class="text-right">₹ <span id="out-balance">0.00</span></td></tr>
+    </table>
+  </div>
 
-  const gstPct = Number(data.gstPercent) || 0;
-  const gst = taxable * gstPct / 100;
+  <!-- CONTROLS -->
+  <div class="controls" id="controls">
+    <button class="btn btn-edit" onclick="editInvoice()">✏️ Edit</button>
+    <button class="btn btn-print" onclick="saveAndPrint(event)">🖨️ Save & Print PDF</button>
+  </div>
+</div>
 
-  const grandTotal = Math.round((taxable + gst) * 100) / 100;
-  const paid = Number(data.paidAmount) || 0;
-  const balance = Math.round((grandTotal - paid) * 100) / 100;
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqh0uk6DplARF77iDFi9yuH_HN_s3G-ohxrX8BrAq04GLm7I4uzo0AFFSw-GyKafnB_w/exec";
+  const SESSION_DURATION_MS = 10 * 60 * 60 * 1000;
 
-  return {
-    partsTotal: Math.round(totals.Parts * 100) / 100,
-    labourTotal: Math.round(totals.Labour * 100) / 100,
-    rewindingTotal: Math.round(totals.Rewinding * 100) / 100,
-    otherTotal: Math.round(totals.Other * 100) / 100,
-    subtotal: Math.round(subtotal * 100) / 100,
-    discount: Math.round(discount * 100) / 100,
-    gst: Math.round(gst * 100) / 100,
-    gstPercent: gstPct,
-    grandTotal: grandTotal,
-    paid: paid,
-    balance: balance,
-    services: normalized
-  };
-}
+  const COUNTRY_CODES = [
+    { name: "India", code: "+91" },
+    { name: "Afghanistan", code: "+93" }, { name: "Albania", code: "+355" },
+    { name: "Algeria", code: "+213" }, { name: "Andorra", code: "+376" },
+    { name: "Angola", code: "+244" }, { name: "Antigua and Barbuda", code: "+1-268" },
+    { name: "Argentina", code: "+54" }, { name: "Armenia", code: "+374" },
+    { name: "Australia", code: "+61" }, { name: "Austria", code: "+43" },
+    { name: "Azerbaijan", code: "+994" }, { name: "Bahamas", code: "+1-242" },
+    { name: "Bahrain", code: "+973" }, { name: "Bangladesh", code: "+880" },
+    { name: "Barbados", code: "+1-246" }, { name: "Belarus", code: "+375" },
+    { name: "Belgium", code: "+32" }, { name: "Belize", code: "+501" },
+    { name: "Benin", code: "+229" }, { name: "Bhutan", code: "+975" },
+    { name: "Bolivia", code: "+591" }, { name: "Bosnia and Herzegovina", code: "+387" },
+    { name: "Botswana", code: "+267" }, { name: "Brazil", code: "+55" },
+    { name: "Brunei", code: "+673" }, { name: "Bulgaria", code: "+359" },
+    { name: "Burkina Faso", code: "+226" }, { name: "Burundi", code: "+257" },
+    { name: "Cabo Verde", code: "+238" }, { name: "Cambodia", code: "+855" },
+    { name: "Cameroon", code: "+237" }, { name: "Canada", code: "+1" },
+    { name: "Central African Republic", code: "+236" }, { name: "Chad", code: "+235" },
+    { name: "Chile", code: "+56" }, { name: "China", code: "+86" },
+    { name: "Colombia", code: "+57" }, { name: "Comoros", code: "+269" },
+    { name: "Congo (Congo-Brazzaville)", code: "+242" }, { name: "Costa Rica", code: "+506" },
+    { name: "Croatia", code: "+385" }, { name: "Cuba", code: "+53" },
+    { name: "Cyprus", code: "+357" }, { name: "Czechia", code: "+420" },
+    { name: "DR Congo", code: "+243" }, { name: "Denmark", code: "+45" },
+    { name: "Djibouti", code: "+253" }, { name: "Dominica", code: "+1-767" },
+    { name: "Dominican Republic", code: "+1-809" }, { name: "Ecuador", code: "+593" },
+    { name: "Egypt", code: "+20" }, { name: "El Salvador", code: "+503" },
+    { name: "Equatorial Guinea", code: "+240" }, { name: "Eritrea", code: "+291" },
+    { name: "Estonia", code: "+372" }, { name: "Eswatini", code: "+268" },
+    { name: "Ethiopia", code: "+251" }, { name: "Fiji", code: "+679" },
+    { name: "Finland", code: "+358" }, { name: "France", code: "+33" },
+    { name: "Gabon", code: "+241" }, { name: "Gambia", code: "+220" },
+    { name: "Georgia", code: "+995" }, { name: "Germany", code: "+49" },
+    { name: "Ghana", code: "+233" }, { name: "Greece", code: "+30" },
+    { name: "Grenada", code: "+1-473" }, { name: "Guatemala", code: "+502" },
+    { name: "Guinea", code: "+224" }, { name: "Guinea-Bissau", code: "+245" },
+    { name: "Guyana", code: "+592" }, { name: "Haiti", code: "+509" },
+    { name: "Honduras", code: "+504" }, { name: "Hungary", code: "+36" },
+    { name: "Iceland", code: "+354" }, { name: "Indonesia", code: "+62" },
+    { name: "Iran", code: "+98" }, { name: "Iraq", code: "+964" },
+    { name: "Ireland", code: "+353" }, { name: "Israel", code: "+972" },
+    { name: "Italy", code: "+39" }, { name: "Jamaica", code: "+1-876" },
+    { name: "Japan", code: "+81" }, { name: "Jordan", code: "+962" },
+    { name: "Kazakhstan", code: "+7" }, { name: "Kenya", code: "+254" },
+    { name: "Kiribati", code: "+686" }, { name: "Kuwait", code: "+965" },
+    { name: "Kyrgyzstan", code: "+996" }, { name: "Laos", code: "+856" },
+    { name: "Latvia", code: "+371" }, { name: "Lebanon", code: "+961" },
+    { name: "Lesotho", code: "+266" }, { name: "Liberia", code: "+231" },
+    { name: "Libya", code: "+218" }, { name: "Liechtenstein", code: "+423" },
+    { name: "Lithuania", code: "+370" }, { name: "Luxembourg", code: "+352" },
+    { name: "Madagascar", code: "+261" }, { name: "Malawi", code: "+265" },
+    { name: "Malaysia", code: "+60" }, { name: "Maldives", code: "+960" },
+    { name: "Mali", code: "+223" }, { name: "Malta", code: "+356" },
+    { name: "Marshall Islands", code: "+692" }, { name: "Mauritania", code: "+222" },
+    { name: "Mauritius", code: "+230" }, { name: "Mexico", code: "+52" },
+    { name: "Micronesia", code: "+691" }, { name: "Moldova", code: "+373" },
+    { name: "Monaco", code: "+377" }, { name: "Mongolia", code: "+976" },
+    { name: "Montenegro", code: "+382" }, { name: "Morocco", code: "+212" },
+    { name: "Mozambique", code: "+258" }, { name: "Myanmar", code: "+95" },
+    { name: "Namibia", code: "+264" }, { name: "Nauru", code: "+674" },
+    { name: "Nepal", code: "+977" }, { name: "Netherlands", code: "+31" },
+    { name: "New Zealand", code: "+64" }, { name: "Nicaragua", code: "+505" },
+    { name: "Niger", code: "+227" }, { name: "Nigeria", code: "+234" },
+    { name: "North Korea", code: "+850" }, { name: "North Macedonia", code: "+389" },
+    { name: "Norway", code: "+47" }, { name: "Oman", code: "+968" },
+    { name: "Pakistan", code: "+92" }, { name: "Palau", code: "+680" },
+    { name: "Palestine", code: "+970" }, { name: "Panama", code: "+507" },
+    { name: "Papua New Guinea", code: "+675" }, { name: "Paraguay", code: "+595" },
+    { name: "Peru", code: "+51" }, { name: "Philippines", code: "+63" },
+    { name: "Poland", code: "+48" }, { name: "Portugal", code: "+351" },
+    { name: "Qatar", code: "+974" }, { name: "Romania", code: "+40" },
+    { name: "Russia", code: "+7" }, { name: "Rwanda", code: "+250" },
+    { name: "Saint Kitts and Nevis", code: "+1-869" }, { name: "Saint Lucia", code: "+1-758" },
+    { name: "Saint Vincent and the Grenadines", code: "+1-784" }, { name: "Samoa", code: "+685" },
+    { name: "San Marino", code: "+378" }, { name: "Sao Tome and Principe", code: "+239" },
+    { name: "Saudi Arabia", code: "+966" }, { name: "Senegal", code: "+221" },
+    { name: "Serbia", code: "+381" }, { name: "Seychelles", code: "+248" },
+    { name: "Sierra Leone", code: "+232" }, { name: "Singapore", code: "+65" },
+    { name: "Slovakia", code: "+421" }, { name: "Slovenia", code: "+386" },
+    { name: "Solomon Islands", code: "+677" }, { name: "Somalia", code: "+252" },
+    { name: "South Africa", code: "+27" }, { name: "South Korea", code: "+82" },
+    { name: "South Sudan", code: "+211" }, { name: "Spain", code: "+34" },
+    { name: "Sri Lanka", code: "+94" }, { name: "Sudan", code: "+249" },
+    { name: "Suriname", code: "+597" }, { name: "Sweden", code: "+46" },
+    { name: "Switzerland", code: "+41" }, { name: "Syria", code: "+963" },
+    { name: "Taiwan", code: "+886" }, { name: "Tajikistan", code: "+992" },
+    { name: "Tanzania", code: "+255" }, { name: "Thailand", code: "+66" },
+    { name: "Timor-Leste", code: "+670" }, { name: "Togo", code: "+228" },
+    { name: "Tonga", code: "+676" }, { name: "Trinidad and Tobago", code: "+1-868" },
+    { name: "Tunisia", code: "+216" }, { name: "Turkey", code: "+90" },
+    { name: "Turkmenistan", code: "+993" }, { name: "Tuvalu", code: "+688" },
+    { name: "Uganda", code: "+256" }, { name: "Ukraine", code: "+380" },
+    { name: "United Arab Emirates", code: "+971" }, { name: "United Kingdom", code: "+44" },
+    { name: "United States", code: "+1" }, { name: "Uruguay", code: "+598" },
+    { name: "Uzbekistan", code: "+998" }, { name: "Vanuatu", code: "+678" },
+    { name: "Vatican City", code: "+379" }, { name: "Venezuela", code: "+58" },
+    { name: "Vietnam", code: "+84" }, { name: "Yemen", code: "+967" },
+    { name: "Zambia", code: "+260" }, { name: "Zimbabwe", code: "+263" }
+  ];
 
-// ================= SHEET SAVE =================
-function ensureSheetHeaders(sheet) {
-  const firstRow = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
-  const hasHeaders = HEADERS.every((h, idx) => String(firstRow[idx]).trim() === h);
+  let currentFormattedPhone = "";
+  let currentCustomerEmail = "";
+  let currentServicesList = [];
+  let currentInvoiceNumber = "";
 
-  if (!hasHeaders) {
-    const lastRow = sheet.getLastRow();
-    if (lastRow >= 1 && firstRow.some(cell => String(cell).trim() !== "")) {
-      sheet.insertRowBefore(1);
+  // ============ Init ============
+  window.onload = function() {
+    populateCountryCodes();
+    addServiceRow();
+    applyClinicConfig();
+
+    const loginTime = localStorage.getItem('loginTime');
+    const token = localStorage.getItem('sessionToken');
+    if (loginTime && token) {
+      const passed = Date.now() - parseInt(loginTime);
+      if (passed < SESSION_DURATION_MS) {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'flex';
+      } else {
+        localStorage.removeItem('loginTime');
+        localStorage.removeItem('sessionToken');
+      }
     }
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
-    sheet.setFrozenRows(1);
+  };
+
+  function populateCountryCodes() {
+    const sel = document.getElementById("input-country-code");
+    sel.innerHTML = "";
+    COUNTRY_CODES.forEach((item, index) => {
+      const opt = document.createElement("option");
+      opt.value = item.code;
+      opt.textContent = `${item.code} (${item.name})`;
+      if (index === 0) opt.selected = true;
+      sel.appendChild(opt);
+    });
   }
-}
 
-function saveOrUpdateInvoice(data) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  function applyClinicConfig() {
+    const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
+    const brand = String(cfg.brandName || "").trim();
+    const logo = String(cfg.logoPath || "").trim();
+    const address = String(cfg.address || "").trim();
+    const phone = String(cfg.phone || "").trim();
+    const email = String(cfg.email || "").trim();
 
-  let pdfUrl = "";
-  try {
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    let sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    ensureSheetHeaders(sheet);
+    const logoEl = document.getElementById("clinicLogoImg");
+    if (logo) { logoEl.src = logo; logoEl.style.display = ""; }
+    else { logoEl.removeAttribute("src"); logoEl.style.display = "none"; }
+
+    document.getElementById("clinic-brand-name").textContent = brand;
+
+    document.getElementById("clinic-address").textContent = address;
+    document.getElementById("clinic-address-row").style.display = address ? "flex" : "none";
+
+    document.getElementById("clinic-phone").textContent = phone;
+    document.getElementById("clinic-phone-row").style.display = phone ? "flex" : "none";
+
+    document.getElementById("clinic-email").textContent = email;
+    document.getElementById("clinic-email-row").style.display = email ? "flex" : "none";
+
+    if (cfg.defaultGstPercent && !document.getElementById("gstPercent").value) {
+      document.getElementById("gstPercent").value = cfg.defaultGstPercent;
+    }
+  }
+
+  // ============ Auth ============
+  async function sendOTP() {
+    const email = document.getElementById('adminEmail').value.trim();
+    const msg = document.getElementById('loginMsg');
+    if (!email) { msg.style.color = "var(--danger)"; msg.innerText = "Please enter email."; return; }
+    msg.style.color = "var(--primary)"; msg.innerText = "Sending OTP...";
+    try {
+      const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'sendOTP', email: email }) });
+      const data = await res.json();
+      if (data.success) {
+        msg.style.color = "var(--primary)"; msg.innerText = "OTP Sent! Check your email.";
+        document.getElementById('emailStep').style.display = 'none';
+        document.getElementById('otpStep').style.display = 'block';
+      } else {
+        msg.style.color = "var(--danger)"; msg.innerText = data.message;
+      }
+    } catch (e) {
+      msg.style.color = "var(--danger)"; msg.innerText = "Error sending OTP.";
+    }
+  }
+
+  async function verifyOTP() {
+    const otp = document.getElementById('otpInput').value.trim();
+    const msg = document.getElementById('loginMsg');
+    if (otp.length !== 6) { msg.style.color = "var(--danger)"; msg.innerText = "Enter valid 6-digit OTP."; return; }
+    msg.style.color = "var(--primary)"; msg.innerText = "Verifying...";
+    try {
+      const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'verifyOTP', otp: otp }) });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem('loginTime', Date.now().toString());
+        localStorage.setItem('sessionToken', data.token || "verified");
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'flex';
+      } else {
+        msg.style.color = "var(--danger)"; msg.innerText = data.message;
+      }
+    } catch (e) {
+      msg.style.color = "var(--danger)"; msg.innerText = "Error verifying OTP.";
+    }
+  }
+
+  // ============ Services ============
+  function refreshServiceLabels() {
+    const cards = document.querySelectorAll(".service-card");
+    cards.forEach((card, idx) => {
+      card.querySelector(".service-card-title").textContent = `Item #${idx + 1}`;
+      card.querySelector(".btn-remove-service").style.display = cards.length > 1 ? "inline-block" : "none";
+    });
+  }
+
+  function addServiceRow(prefill = {}) {
+    const container = document.getElementById("servicesContainer");
+    const card = document.createElement("div");
+    card.className = "service-card";
+    card.innerHTML = `
+      <div class="service-card-header">
+        <span class="service-card-title">Item</span>
+        <button type="button" class="btn-remove-service" onclick="removeServiceRow(this)">Remove</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px; gap:12px;">
+        <div class="form-group">
+          <label>Category <span>*</span></label>
+          <select class="svc-category">
+            <option value="Labour">Labour</option>
+            <option value="Parts">Parts</option>
+            <option value="Rewinding">Rewinding</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Title <span>*</span></label>
+          <input type="text" class="svc-title" placeholder="e.g., Bearing Replacement" value="${prefill.title || ""}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description <span class="optional-tag">(Optional)</span></label>
+        <input type="text" class="svc-desc" placeholder="Extra details" value="${prefill.desc || ""}">
+      </div>
+      <div class="service-sub-grid">
+        <div class="form-group">
+          <label>Qty <span>*</span></label>
+          <input type="number" class="svc-qty" min="1" step="1" value="${prefill.qty || "1"}" oninput="recalcRow(this)">
+        </div>
+        <div class="form-group">
+          <label>Rate (₹) <span>*</span></label>
+          <input type="number" class="svc-rate" min="0" step="0.01" value="${prefill.rate || ""}" oninput="recalcRow(this)">
+        </div>
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" class="svc-amount" readonly>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+    if (prefill.category) card.querySelector(".svc-category").value = prefill.category;
+    refreshServiceLabels();
+    recalcRow(card.querySelector(".svc-qty"));
+  }
+
+  function removeServiceRow(btn) {
+    const cards = document.querySelectorAll(".service-card");
+    if (cards.length <= 1) return;
+    btn.closest(".service-card").remove();
+    refreshServiceLabels();
+    updateLiveTotal();
+  }
+
+  function recalcRow(el) {
+    const card = el.closest(".service-card");
+    const qty = parseFloat(card.querySelector(".svc-qty").value) || 0;
+    const rate = parseFloat(card.querySelector(".svc-rate").value) || 0;
+    card.querySelector(".svc-amount").value = (qty * rate).toFixed(2);
+    updateLiveTotal();
+  }
+
+  // ============ Live Totals ============
+  function computeLiveTotals() {
+    let subtotal = 0;
+    document.querySelectorAll(".service-card").forEach(card => {
+      subtotal += parseFloat(card.querySelector(".svc-amount").value) || 0;
+    });
+    const dType = document.getElementById("discountType").value;
+    const dVal = parseFloat(document.getElementById("discountValue").value) || 0;
+    const discount = dType === "percent" ? subtotal * dVal / 100 : dVal;
+    const taxable = Math.max(0, subtotal - discount);
+    const gstPct = parseFloat(document.getElementById("gstPercent").value) || 0;
+    const gst = taxable * gstPct / 100;
+    const grand = Math.round((taxable + gst) * 100) / 100;
+    const paid = parseFloat(document.getElementById("paidAmount").value) || 0;
+    const balance = Math.round((grand - paid) * 100) / 100;
+    return { subtotal, discount, gst, gstPct, grand, paid, balance };
+  }
+
+  function updateLiveTotal() {
+    const t = computeLiveTotals();
+    document.getElementById("live-subtotal").textContent = t.subtotal.toFixed(2);
+    document.getElementById("live-discount").textContent = t.discount.toFixed(2);
+    document.getElementById("live-gst").textContent = t.gst.toFixed(2);
+    document.getElementById("live-total-amount").textContent = t.grand.toFixed(2);
+  }
+
+  // ============ Invoice Generation ============
+  function formatPhoneWithCountryCode(code, raw) {
+    const cleaned = String(raw || "").trim().replace(/^0+/, '');
+    return `${(code || "+91").trim()} ${cleaned}`.trim();
+  }
+  function buildInvoiceNumberFromDate(d) {
+    const dd = String(d.getDate()).padStart(2,'0');
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const yy = String(d.getFullYear()).slice(-2);
+    const hh = String(d.getHours()).padStart(2,'0');
+    const mn = String(d.getMinutes()).padStart(2,'0');
+    return `${dd}${mm}${yy}A${hh}${mn}`;
+  }
+  function formatDisplayDate(d) {
+    const dd = String(d.getDate()).padStart(2,'0');
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    return `${dd}/${mm}/${d.getFullYear()}`;
+  }
+  function formatDateInput(val) {
+    if (!val) return "";
+    const p = val.split("-");
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : val;
+  }
+
+  function generateInvoice() {
+    applyClinicConfig();
+
+    const name = document.getElementById('input-name').value.trim();
+    const code = document.getElementById('input-country-code').value;
+    const rawPhone = document.getElementById('input-phone').value.trim();
+    const address = document.getElementById('input-address').value.trim();
+    const email = document.getElementById('input-email').value.trim();
+    const motorMake = document.getElementById('input-motor-make').value.trim();
+    const motorType = document.getElementById('input-motor-type').value;
+    const capacity = document.getElementById('input-capacity').value.trim();
+    const serialNo = document.getElementById('input-serial').value.trim();
+    const phase = document.getElementById('input-phase').value;
+    const nextServiceRaw = document.getElementById('input-next-service').value;
+    const nextServiceDue = formatDateInput(nextServiceRaw);
+
+    const serviceCards = Array.from(document.querySelectorAll(".service-card"));
+    const services = [];
+    let hasInvalid = false;
+
+    serviceCards.forEach(card => {
+      const category = card.querySelector(".svc-category").value;
+      const title = card.querySelector(".svc-title").value.trim();
+      const desc = card.querySelector(".svc-desc").value.trim();
+      const qty = parseInt(card.querySelector(".svc-qty").value, 10);
+      const rate = parseFloat(card.querySelector(".svc-rate").value);
+      if (!title || isNaN(qty) || qty < 1 || isNaN(rate) || rate < 0) {
+        hasInvalid = true;
+        return;
+      }
+      services.push({ category, title, desc, qty, rate, amount: (qty * rate).toFixed(2) });
+    });
+
+    if (!name || !rawPhone || !address || hasInvalid || services.length === 0) {
+      document.getElementById('errorMsg').style.display = 'block';
+      return;
+    }
+    document.getElementById('errorMsg').style.display = 'none';
+
+    const formattedPhone = formatPhoneWithCountryCode(code, rawPhone);
+    currentFormattedPhone = formattedPhone;
+    currentCustomerEmail = email;
+    currentServicesList = services;
+
+    document.getElementById('out-name').textContent = name;
+    document.getElementById('out-address').textContent = address;
+    document.getElementById('out-contact').textContent = email ? `${formattedPhone} | ${email}` : formattedPhone;
+
+    // Motor block
+    const motorFields = [
+      ["Make", motorMake], ["Type", motorType], ["Capacity", capacity],
+      ["Phase", phase], ["Serial No", serialNo]
+    ].filter(x => x[1]);
+    const motorBlock = document.getElementById('motorBlock');
+    const motorGrid = document.getElementById('motorDetailsGrid');
+    if (motorFields.length) {
+      motorGrid.innerHTML = motorFields.map(f => `<span><strong>${f[0]}:</strong> ${f[1]}</span>`).join("");
+      motorBlock.style.display = "block";
+    } else {
+      motorBlock.style.display = "none";
+    }
+
+    // Services table
+    const tbody = document.getElementById('out-services-tbody');
+    tbody.innerHTML = "";
+    const categories = ["Parts", "Labour", "Rewinding", "Other"];
+    categories.forEach(cat => {
+      const items = services.filter(s => s.category === cat);
+      if (!items.length) return;
+      const hdr = document.createElement("tr");
+      hdr.className = "category-header";
+      hdr.innerHTML = `<td colspan="4">${cat}</td>`;
+      tbody.appendChild(hdr);
+      items.forEach(svc => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><span class="service-title-text"></span><span class="service-desc-text"></span></td>
+                        <td class="text-right"></td><td class="text-right"></td><td class="text-right"></td>`;
+        tr.querySelector(".service-title-text").textContent = svc.title;
+        tr.querySelector(".service-desc-text").textContent = svc.desc || "";
+        tr.children[1].textContent = svc.qty;
+        tr.children[2].textContent = Number(svc.rate).toFixed(2);
+        tr.children[3].textContent = Number(svc.amount).toFixed(2);
+        tbody.appendChild(tr);
+      });
+    });
+
+    const t = computeLiveTotals();
+    document.getElementById('out-subtotal').textContent = t.subtotal.toFixed(2);
+    document.getElementById('out-discount').textContent = t.discount.toFixed(2);
+    document.getElementById('out-gst').textContent = t.gst.toFixed(2);
+    document.getElementById('out-total').textContent = t.grand.toFixed(2);
+    document.getElementById('out-paid').textContent = t.paid.toFixed(2);
+    document.getElementById('out-balance').textContent = t.balance.toFixed(2);
 
     const now = new Date();
-    const invoiceNumber = formatServerInvoiceNumber(now);
-    const dateStr = formatServerDate(now);
-    const timeStr = formatServerTime(now);
+    document.getElementById('inv-date').textContent = formatDisplayDate(now);
+    currentInvoiceNumber = buildInvoiceNumberFromDate(now);
+    document.getElementById('inv-number').textContent = currentInvoiceNumber;
 
-    data.invoiceNumber = invoiceNumber;
-    data.date = dateStr;
-    data.submitTime = timeStr;
+    // stash motor for save
+    window._currentMotor = { motorMake, motorType, capacity, serialNo, phase, nextServiceDue };
 
-    const formattedPhone = normalizePhoneForDisplay(data.phone);
-    data.phone = formattedPhone;
-    data.email = String(data.email || "").trim();
+    document.getElementById('formContainer').style.display = 'none';
+    document.getElementById('invoiceContainer').style.display = 'block';
+    document.getElementById('controls').style.display = 'flex';
+  }
 
-    const totals = computeTotals(data);
-    data._totals = totals;
+  function editInvoice() {
+    document.getElementById('formContainer').style.display = 'block';
+    document.getElementById('invoiceContainer').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+  }
 
-    // PDF আগে, তারপর sheet — fail হলে PDF cleanup
-    pdfUrl = createPDFAndSaveToDrive(data);
+  // ============ Save ============
+  async function saveAndPrint(event) {
+    const submitTime = new Date();
+    const finalInvoiceNumber = buildInvoiceNumberFromDate(submitTime);
+    const finalDate = formatDisplayDate(submitTime);
+    const timeFormatted = submitTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    const cleanMatchKey = formattedPhone.replace(/\D/g, "").slice(-10);
-    const lastRow = sheet.getLastRow();
-    let existingRowIndex = -1;
-    if (lastRow > 1) {
-      const mobileNumbers = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
-      for (let i = 0; i < mobileNumbers.length; i++) {
-        const sheetPhone = String(mobileNumbers[i]).replace(/\D/g, '').slice(-10);
-        if (sheetPhone === cleanMatchKey) {
-          existingRowIndex = i + 2;
-          break;
+    document.getElementById('inv-number').textContent = finalInvoiceNumber;
+    document.getElementById('inv-date').textContent = finalDate;
+
+    const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
+    const t = computeLiveTotals();
+    const motor = window._currentMotor || {};
+
+    const data = {
+      action: 'saveInvoice',
+      token: localStorage.getItem('sessionToken'),
+      clinicInfo: {
+        brandName: cfg.brandName || "",
+        address: cfg.address || "",
+        phone: cfg.phone || "",
+        email: cfg.email || "",
+        gstin: cfg.gstin || ""
+      },
+      name: document.getElementById('out-name').textContent,
+      phone: currentFormattedPhone,
+      email: currentCustomerEmail,
+      address: document.getElementById('out-address').textContent,
+      motorMake: motor.motorMake || "",
+      motorType: motor.motorType || "",
+      capacity: motor.capacity || "",
+      serialNo: motor.serialNo || "",
+      phase: motor.phase || "",
+      nextServiceDue: motor.nextServiceDue || "",
+      services: currentServicesList,
+      discountType: document.getElementById('discountType').value,
+      discountValue: parseFloat(document.getElementById('discountValue').value) || 0,
+      gstPercent: parseFloat(document.getElementById('gstPercent').value) || 0,
+      paidAmount: parseFloat(document.getElementById('paidAmount').value) || 0,
+      paymentMode: document.getElementById('paymentMode').value,
+      amount: t.grand.toFixed(2),
+      invoiceNumber: finalInvoiceNumber,
+      date: finalDate,
+      submitTime: timeFormatted
+    };
+
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerText = "Saving...";
+
+    try {
+      const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) });
+      const response = await res.json();
+      if (response.success) {
+        if (response.invoiceNumber) {
+          document.getElementById('inv-number').textContent = response.invoiceNumber;
         }
+        const waSend = confirm(
+          "✅ Saved & PDF Generated!\n\n" +
+          "PDF: " + response.pdfUrl + "\n\n" +
+          "Send this invoice via WhatsApp to the customer now?"
+        );
+        if (waSend) {
+          const digits = currentFormattedPhone.replace(/\D/g, "");
+          const msg = `নমস্কার ${data.name},\n\nআপনার A MOTOR CLINIC ইনভয়েস (${response.invoiceNumber || finalInvoiceNumber}) তৈরি হয়েছে।\n` +
+                      `মোট: ₹${data.amount}\n` +
+                      `বাকি: ₹${t.balance.toFixed(2)}\n\n` +
+                      `📄 PDF: ${response.pdfUrl}\n\nধন্যবাদ!`;
+          window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+        window.print();
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        alert("Error: " + response.message);
+        if (response.message && response.message.includes("expired")) {
+          localStorage.clear();
+          location.reload();
+        }
+        btn.disabled = false;
+        btn.innerText = "🖨️ Save & Print PDF";
       }
+    } catch (err) {
+      alert("Error saving data: " + err);
+      btn.disabled = false;
+      btn.innerText = "🖨️ Save & Print PDF";
     }
-
-    const rowData = [
-      "",
-      "'" + formattedPhone,
-      data.name || "",
-      data.motorMake || "",
-      data.motorType || "",
-      data.capacity || "",
-      data.serialNo || "",
-      data.phase || "",
-      dateStr,
-      invoiceNumber,
-      totals.partsTotal.toFixed(2),
-      totals.labourTotal.toFixed(2),
-      totals.rewindingTotal.toFixed(2),
-      totals.otherTotal.toFixed(2),
-      totals.subtotal.toFixed(2),
-      totals.discount.toFixed(2),
-      (totals.gstPercent > 0 ? `(${totals.gstPercent}%) ` : "") + totals.gst.toFixed(2),
-      totals.grandTotal.toFixed(2),
-      totals.paid.toFixed(2),
-      totals.balance.toFixed(2),
-      data.paymentMode || "",
-      data.nextServiceDue || "",
-      pdfUrl
-    ];
-
-    if (existingRowIndex > -1) sheet.deleteRow(existingRowIndex);
-
-    // নতুন row সবার উপরে (row 2), পুরনো নিচে চলে যাবে
-    sheet.insertRowAfter(1);
-    sheet.getRange(2, 1, 1, HEADERS.length).setValues([rowData]);
-
-    // SL reindex — উপরে সবচেয়ে বড়, নিচে 1
-    const newLastRow = sheet.getLastRow();
-    const dataCount = newLastRow - 1;
-    if (dataCount > 0) {
-      const slValues = [];
-      for (let i = 0; i < dataCount; i++) slValues.push([dataCount - i]);
-      sheet.getRange(2, 1, dataCount, 1).setValues(slValues);
-    }
-
-    SpreadsheetApp.flush();
-    return { pdfUrl: pdfUrl, invoiceNumber: invoiceNumber };
-  } catch (err) {
-    if (pdfUrl) {
-      try {
-        const m = pdfUrl.match(/[-\w]{25,}/);
-        if (m) DriveApp.getFileById(m[0]).setTrashed(true);
-      } catch (_) {}
-    }
-    throw err;
-  } finally {
-    lock.releaseLock();
   }
-}
-
-// ================= PDF CREATION =================
-function createPDFAndSaveToDrive(data) {
-  const folder = DriveApp.getFolderById(FOLDER_ID);
-  const doc = DocumentApp.create('Invoice_' + data.invoiceNumber);
-  const body = doc.getBody();
-
-  const cfg = data.clinicInfo || {};
-  const clinicName    = String(cfg.brandName || "A MOTOR CLINIC").trim();
-  const clinicPhone   = String(cfg.phone || "").trim();
-  const clinicEmail   = String(cfg.email || "").trim();
-  const clinicAddress = String(cfg.address || "").trim();
-  const clinicGstin   = String(cfg.gstin || "").trim();
-
-  // ---- Header ----
-  const title = body.appendParagraph(clinicName);
-  title.setHeading(DocumentApp.ParagraphHeading.HEADING1);
-  title.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-
-  const sub = body.appendParagraph("ELECTRIC MOTOR REPAIR & SERVICE");
-  sub.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-
-  const contactParts = [];
-  if (clinicPhone) contactParts.push("Contact: " + clinicPhone);
-  if (clinicEmail) contactParts.push("Email: " + clinicEmail);
-  if (contactParts.length) {
-    const p = body.appendParagraph(contactParts.join(" | "));
-    p.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-  }
-  if (clinicAddress) {
-    body.appendParagraph(clinicAddress).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-  }
-  if (clinicGstin) {
-    body.appendParagraph("GSTIN: " + clinicGstin).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-  }
-
-  body.appendHorizontalRule();
-  body.appendParagraph("INVOICE NO: " + data.invoiceNumber);
-  body.appendParagraph("DATE: " + data.date + (data.submitTime ? " (" + data.submitTime + ")" : ""));
-  body.appendHorizontalRule();
-
-  // ---- Customer ----
-  body.appendParagraph("CUSTOMER DETAILS").setBold(true);
-  body.appendParagraph("Name: " + (data.name || ""));
-  body.appendParagraph("Phone: " + (data.phone || ""));
-  if (data.email) body.appendParagraph("Email: " + data.email);
-  body.appendParagraph("Address: " + (data.address || ""));
-
-  // ---- Motor ----
-  if (data.motorMake || data.motorType || data.capacity || data.serialNo || data.phase) {
-    body.appendHorizontalRule();
-    body.appendParagraph("MOTOR DETAILS").setBold(true);
-    if (data.motorMake) body.appendParagraph("Make/Brand: " + data.motorMake);
-    if (data.motorType) body.appendParagraph("Type: " + data.motorType);
-    if (data.capacity)  body.appendParagraph("Capacity: " + data.capacity);
-    if (data.phase)     body.appendParagraph("Phase: " + data.phase);
-    if (data.serialNo)  body.appendParagraph("Serial No: " + data.serialNo);
-  }
-
-  // ---- Work ----
-  body.appendHorizontalRule();
-  body.appendParagraph("WORK DETAILS").setBold(true);
-
-  const services = data._totals.services || [];
-  ["Parts", "Labour", "Rewinding", "Other"].forEach(cat => {
-    const items = services.filter(s => s.category === cat);
-    if (!items.length) return;
-    body.appendParagraph(`— ${cat} —`).setBold(true).setItalic(true);
-    items.forEach(svc => {
-      body.appendParagraph(
-        `  • ${svc.title}${svc.desc ? " (" + svc.desc + ")" : ""}  |  ` +
-        `Qty: ${svc.qty}  ×  ₹${svc.rate.toFixed(2)}  =  ₹${svc.amount.toFixed(2)}`
-      );
-    });
-  });
-
-  // ---- Totals ----
-  body.appendHorizontalRule();
-  const t = data._totals;
-  body.appendParagraph(`Subtotal: ₹${t.subtotal.toFixed(2)}`);
-  if (t.discount > 0) body.appendParagraph(`Discount: - ₹${t.discount.toFixed(2)}`);
-  if (t.gst > 0) body.appendParagraph(`GST (${t.gstPercent}%): ₹${t.gst.toFixed(2)}`);
-  body.appendParagraph(`GRAND TOTAL: ₹${t.grandTotal.toFixed(2)}`).setBold(true);
-
-  if (t.paid > 0) body.appendParagraph(`Advance Paid: ₹${t.paid.toFixed(2)} (${data.paymentMode || "Cash"})`);
-  if (t.balance > 0) {
-    body.appendParagraph(`Balance Due: ₹${t.balance.toFixed(2)}`).setBold(true);
-  } else if (t.grandTotal > 0 && t.paid >= t.grandTotal) {
-    body.appendParagraph("✅ FULLY PAID").setBold(true);
-  }
-
-  if (data.nextServiceDue) {
-    body.appendParagraph("\nNext Service Due: " + data.nextServiceDue).setItalic(true);
-  }
-
-  body.appendHorizontalRule();
-  body.appendParagraph("Thank you for choosing " + clinicName + "!")
-      .setAlignment(DocumentApp.HorizontalAlignment.CENTER).setItalic(true);
-
-  doc.saveAndClose();
-
-  const pdfFile = DriveApp.getFileById(doc.getId()).getAs('application/pdf');
-  const cleanPhoneForFile = String(data.phone).replace(/\D/g, '').slice(-10);
-  const fileName = `INV_${cleanPhoneForFile}_${data.date.replace(/\//g, '-')}_${data.invoiceNumber}.pdf`;
-  const savedPdf = folder.createFile(pdfFile).setName(fileName);
-
-  DriveApp.getFileById(doc.getId()).setTrashed(true);
-  return savedPdf.getUrl();
-}
+</script>
+</body>
+</html>
