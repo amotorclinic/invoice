@@ -271,7 +271,7 @@
       <div class="form-group"><label>Discount Value</label><input type="number" id="discountValue" value="0" min="0" step="0.01" oninput="updateLiveTotal()"></div>
     </div>
     <div class="form-grid">
-      <div class="form-group"><label>GST %</label><input type="number" id="gstPercent" value="0" min="0" max="28" step="0.01" oninput="updateLiveTotal()"></div>
+      <div class="form-group"><label>GST %</label><input type="number" id="gstPercent" value="0" min="0" max="0" step="0.01" readonly oninput="updateLiveTotal()"></div>
       <div class="form-group">
         <label>Total Amount Paid (₹) <button type="button" class="btn-pay-full" onclick="fillFullPaid()">Full Paid</button></label>
         <input type="number" id="paidAmount" value="0" min="0" step="0.01" oninput="updateLiveTotal()">
@@ -574,7 +574,7 @@
           const sub = (item.services || []).reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
           const disc = item.discountType === "percent" ? (sub * (Number(item.discountValue) || 0) / 100) : (Number(item.discountValue) || 0);
           const tax = Math.max(0, sub - disc);
-          const grand = tax + (tax * (Number(item.gstPercent) || 0) / 100);
+          const grand = tax;
           const paid = Number(item.paidAmount) || 0;
           const due = Math.max(0, grand - paid);
 
@@ -661,7 +661,7 @@
 
     document.getElementById('discountType').value = rec.discountType || "flat";
     document.getElementById('discountValue').value = rec.discountValue || 0;
-    document.getElementById('gstPercent').value = rec.gstPercent || 0;
+    document.getElementById('gstPercent').value = 0;
     document.getElementById('paidAmount').value = rec.paidAmount || 0;
     document.getElementById('paymentMode').value = rec.paymentMode || "Cash";
 
@@ -819,15 +819,16 @@
     if (discount > subtotal) discount = subtotal;
 
     const taxable = Math.max(0, subtotal - discount);
-    const gstPct = Math.max(0, parseFloat(document.getElementById("gstPercent").value) || 0);
-    const gst = taxable * gstPct / 100;
-    const grand = Math.round((taxable + gst) * 100) / 100;
+    const gstPct = 0;
+    const gst = 0;
+    const grand = Math.round(taxable * 100) / 100;
     const paid = Math.max(0, parseFloat(document.getElementById("paidAmount").value) || 0);
     const balance = Math.round((grand - paid) * 100) / 100;
     return { subtotal, discount, gst, gstPct, grand, paid, balance };
   }
 
   function updateLiveTotal() {
+    document.getElementById("gstPercent").value = 0;
     const t = computeLiveTotals();
     document.getElementById("live-subtotal").textContent = t.subtotal.toFixed(2);
     document.getElementById("live-discount").textContent = t.discount.toFixed(2);
@@ -980,8 +981,8 @@
     document.getElementById('out-discount').textContent = t.discount.toFixed(2);
     document.getElementById('row-discount').style.display = t.discount > 0 ? "" : "none";
 
-    document.getElementById('out-gst').textContent = t.gst.toFixed(2);
-    document.getElementById('row-gst').style.display = t.gst > 0 ? "" : "none";
+    document.getElementById('out-gst').textContent = (0).toFixed(2);
+    document.getElementById('row-gst').style.display = "none";
 
     document.getElementById('out-total').textContent = t.grand.toFixed(2);
     document.getElementById('out-paid').textContent = t.paid.toFixed(2);
@@ -1087,7 +1088,7 @@
       services: currentServicesList,
       discountType: document.getElementById('discountType').value,
       discountValue: parseFloat(document.getElementById('discountValue').value) || 0,
-      gstPercent: parseFloat(document.getElementById('gstPercent').value) || 0,
+      gstPercent: 0,
       paidAmount: parseFloat(document.getElementById('paidAmount').value) || 0,
       paymentMode: document.getElementById('paymentMode').value
     };
