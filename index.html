@@ -35,7 +35,7 @@
   .form-group label .optional-tag { color: var(--muted); font-size: 0.78rem; }
   .form-group input, .form-group select { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; width: 100%; font-family: inherit; }
   .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,255,178,0.2); }
-  .form-group input[readonly] { background: rgba(0,255,178,0.06); color: var(--primary); font-weight: 600; }
+  .form-group input[readonly] { background: rgba(0,255,178,0.06); color: var(--primary); font-weight: 600; cursor: not-allowed; }
   .phone-row { display: flex; gap: 10px; }
   .country-select { width: 130px !important; flex-shrink: 0; cursor: pointer; }
   .country-select option { background: #0d1320; color: #fff; }
@@ -105,6 +105,7 @@
   .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .btn-print{ background: var(--primary); color: #000; }
   .btn-edit{ background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+  .btn-new{ background: #7c5cff; color: #fff; }
 
   @media print {
     body { background: #fff !important; color: #000 !important; padding: 0 !important; }
@@ -118,7 +119,7 @@
     .inv-top, .inv-sub-header { flex-direction: column; gap: 16px; }
     .clinic-meta-right, .inv-right-meta { text-align: left; }
     .clinic-meta-line { justify-content: flex-start; }
-    .controls { bottom: 20px; right: 20px; flex-direction: row; }
+    .controls { bottom: 20px; right: 20px; flex-direction: row; flex-wrap: wrap; }
     .invoice-container, .form-container { padding: 20px; }
     .motor-grid { grid-template-columns: 1fr; }
   }
@@ -317,7 +318,8 @@
   <!-- CONTROLS -->
   <div class="controls" id="controls">
     <button class="btn btn-edit" onclick="editInvoice()">✏️ Edit</button>
-    <button class="btn btn-print" onclick="saveAndPrint(event)">🖨️ Save & Print PDF</button>
+    <button class="btn btn-print" id="savePrintBtn" onclick="saveAndPrint(event)">🖨️ Save & Print PDF</button>
+    <button class="btn btn-new" id="newInvoiceBtn" style="display:none;" onclick="location.reload()">➕ New Invoice</button>
   </div>
 </div>
 
@@ -430,6 +432,7 @@
   let currentCustomerEmail = "";
   let currentServicesList = [];
   let currentInvoiceNumber = "";
+  let isSaved = false;
 
   // ============ Init ============
   window.onload = function() {
@@ -533,13 +536,27 @@
     }
   }
 
-  // ============ Services ============
+  // ============ Services & Labour Qty Logic ============
   function refreshServiceLabels() {
     const cards = document.querySelectorAll(".service-card");
     cards.forEach((card, idx) => {
       card.querySelector(".service-card-title").textContent = `Item #${idx + 1}`;
       card.querySelector(".btn-remove-service").style.display = cards.length > 1 ? "inline-block" : "none";
     });
+  }
+
+  function handleCategoryChange(selectEl) {
+    const card = selectEl.closest(".service-card");
+    const qtyInput = card.querySelector(".svc-qty");
+    const cat = selectEl.value;
+
+    if (cat === "Labour" || cat === "Rewinding") {
+      qtyInput.value = 1;
+      qtyInput.readOnly = true;
+    } else {
+      qtyInput.readOnly = false;
+    }
+    recalcRow(qtyInput);
   }
 
   function addServiceRow(prefill = {}) {
@@ -554,7 +571,7 @@
       <div class="form-grid" style="margin-bottom:12px; gap:12px;">
         <div class="form-group">
           <label>Category <span>*</span></label>
-          <select class="svc-category">
+          <select class="svc-category" onchange="handleCategoryChange(this)">
             <option value="Labour">Labour</option>
             <option value="Parts">Parts</option>
             <option value="Rewinding">Rewinding</option>
@@ -577,7 +594,7 @@
         </div>
         <div class="form-group">
           <label>Rate (₹) <span>*</span></label>
-          <input type="number" class="svc-rate" min="0" step="0.01" value="${prefill.rate || ""}" oninput="recalcRow(this)">
+          <input type="number" class="svc-rate" min="0" step="0.01" placeholder="0.00" value="${prefill.rate || ""}" oninput="recalcRow(this)">
         </div>
         <div class="form-group">
           <label>Amount (₹)</label>
@@ -586,9 +603,10 @@
       </div>
     `;
     container.appendChild(card);
-    if (prefill.category) card.querySelector(".svc-category").value = prefill.category;
+    const catSelect = card.querySelector(".svc-category");
+    if (prefill.category) catSelect.value = prefill.category;
     refreshServiceLabels();
-    recalcRow(card.querySelector(".svc-qty"));
+    handleCategoryChange(catSelect);
   }
 
   function removeServiceRow(btn) {
@@ -601,7 +619,14 @@
 
   function recalcRow(el) {
     const card = el.closest(".service-card");
-    const qty = parseFloat(card.querySelector(".svc-qty").value) || 0;
+    const cat = card.querySelector(".svc-category").value;
+    const qtyInput = card.querySelector(".svc-qty");
+
+    let qty = parseFloat(qtyInput.value) || 0;
+    if (cat === "Labour" || cat === "Rewinding") {
+      qty = 1;
+      qtyInput.value = 1;
+    }
     const rate = parseFloat(card.querySelector(".svc-rate").value) || 0;
     card.querySelector(".svc-amount").value = (qty * rate).toFixed(2);
     updateLiveTotal();
@@ -614,13 +639,17 @@
       subtotal += parseFloat(card.querySelector(".svc-amount").value) || 0;
     });
     const dType = document.getElementById("discountType").value;
-    const dVal = parseFloat(document.getElementById("discountValue").value) || 0;
-    const discount = dType === "percent" ? subtotal * dVal / 100 : dVal;
+    let dVal = parseFloat(document.getElementById("discountValue").value) || 0;
+    if (dVal < 0) dVal = 0;
+
+    let discount = dType === "percent" ? subtotal * dVal / 100 : dVal;
+    if (discount > subtotal) discount = subtotal;
+
     const taxable = Math.max(0, subtotal - discount);
-    const gstPct = parseFloat(document.getElementById("gstPercent").value) || 0;
+    const gstPct = Math.max(0, parseFloat(document.getElementById("gstPercent").value) || 0);
     const gst = taxable * gstPct / 100;
     const grand = Math.round((taxable + gst) * 100) / 100;
-    const paid = parseFloat(document.getElementById("paidAmount").value) || 0;
+    const paid = Math.max(0, parseFloat(document.getElementById("paidAmount").value) || 0);
     const balance = Math.round((grand - paid) * 100) / 100;
     return { subtotal, discount, gst, gstPct, grand, paid, balance };
   }
@@ -633,9 +662,9 @@
     document.getElementById("live-total-amount").textContent = t.grand.toFixed(2);
   }
 
-  // ============ Invoice Generation ============
+  // ============ Invoice Generation & Form Logic ============
   function formatPhoneWithCountryCode(code, raw) {
-    const cleaned = String(raw || "").trim().replace(/^0+/, '');
+    const cleaned = String(raw || "").trim().replace(/\D/g, '').replace(/^0+/, '');
     return `${(code || "+91").trim()} ${cleaned}`.trim();
   }
   function buildInvoiceNumberFromDate(d) {
@@ -657,12 +686,20 @@
     return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : val;
   }
 
+  function showFormError(msg) {
+    const errEl = document.getElementById('errorMsg');
+    errEl.textContent = "⚠️ " + msg;
+    errEl.style.display = 'block';
+    errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function generateInvoice() {
     applyClinicConfig();
 
     const name = document.getElementById('input-name').value.trim();
     const code = document.getElementById('input-country-code').value;
     const rawPhone = document.getElementById('input-phone').value.trim();
+    const phoneDigits = rawPhone.replace(/\D/g, '');
     const address = document.getElementById('input-address').value.trim();
     const email = document.getElementById('input-email').value.trim();
     const motorMake = document.getElementById('input-motor-make').value.trim();
@@ -673,27 +710,37 @@
     const nextServiceRaw = document.getElementById('input-next-service').value;
     const nextServiceDue = formatDateInput(nextServiceRaw);
 
+    if (!name) return showFormError("Please enter Customer Name.");
+    if (!phoneDigits) return showFormError("Please enter Customer Phone Number.");
+    if (code === "+91" && phoneDigits.length !== 10) {
+      return showFormError("Please enter a valid 10-digit Indian mobile number.");
+    }
+    if (!address) return showFormError("Please enter Customer Address.");
+
     const serviceCards = Array.from(document.querySelectorAll(".service-card"));
     const services = [];
-    let hasInvalid = false;
 
-    serviceCards.forEach(card => {
+    for (let i = 0; i < serviceCards.length; i++) {
+      const card = serviceCards[i];
       const category = card.querySelector(".svc-category").value;
       const title = card.querySelector(".svc-title").value.trim();
       const desc = card.querySelector(".svc-desc").value.trim();
-      const qty = parseInt(card.querySelector(".svc-qty").value, 10);
+      const isFixedQty = (category === "Labour" || category === "Rewinding");
+      const qty = isFixedQty ? 1 : parseInt(card.querySelector(".svc-qty").value, 10);
       const rate = parseFloat(card.querySelector(".svc-rate").value);
-      if (!title || isNaN(qty) || qty < 1 || isNaN(rate) || rate < 0) {
-        hasInvalid = true;
-        return;
-      }
-      services.push({ category, title, desc, qty, rate, amount: (qty * rate).toFixed(2) });
-    });
 
-    if (!name || !rawPhone || !address || hasInvalid || services.length === 0) {
-      document.getElementById('errorMsg').style.display = 'block';
-      return;
+      if (!title) return showFormError(`Please enter Title for Item #${i + 1}.`);
+      if (isNaN(qty) || qty < 1) return showFormError(`Invalid Qty for Item #${i + 1}.`);
+      if (isNaN(rate) || rate < 0) return showFormError(`Please enter valid Rate for Item #${i + 1}.`);
+
+      services.push({ category, title, desc, qty, rate, amount: (qty * rate).toFixed(2) });
     }
+
+    const t = computeLiveTotals();
+    if (t.paid > t.grand) {
+      return showFormError("Advance Paid cannot be greater than Grand Total.");
+    }
+
     document.getElementById('errorMsg').style.display = 'none';
 
     const formattedPhone = formatPhoneWithCountryCode(code, rawPhone);
@@ -731,19 +778,19 @@
       hdr.innerHTML = `<td colspan="4">${cat}</td>`;
       tbody.appendChild(hdr);
       items.forEach(svc => {
+        const isFixedQty = (cat === "Labour" || cat === "Rewinding");
         const tr = document.createElement("tr");
         tr.innerHTML = `<td><span class="service-title-text"></span><span class="service-desc-text"></span></td>
                         <td class="text-right"></td><td class="text-right"></td><td class="text-right"></td>`;
         tr.querySelector(".service-title-text").textContent = svc.title;
         tr.querySelector(".service-desc-text").textContent = svc.desc || "";
-        tr.children[1].textContent = svc.qty;
+        tr.children[1].textContent = isFixedQty ? "-" : svc.qty;
         tr.children[2].textContent = Number(svc.rate).toFixed(2);
         tr.children[3].textContent = Number(svc.amount).toFixed(2);
         tbody.appendChild(tr);
       });
     });
 
-    const t = computeLiveTotals();
     document.getElementById('out-subtotal').textContent = t.subtotal.toFixed(2);
     document.getElementById('out-discount').textContent = t.discount.toFixed(2);
     document.getElementById('out-gst').textContent = t.gst.toFixed(2);
@@ -756,7 +803,6 @@
     currentInvoiceNumber = buildInvoiceNumberFromDate(now);
     document.getElementById('inv-number').textContent = currentInvoiceNumber;
 
-    // stash motor for save
     window._currentMotor = { motorMake, motorType, capacity, serialNo, phase, nextServiceDue };
 
     document.getElementById('formContainer').style.display = 'none';
@@ -772,6 +818,11 @@
 
   // ============ Save ============
   async function saveAndPrint(event) {
+    if (isSaved) {
+      window.print();
+      return;
+    }
+
     const submitTime = new Date();
     const finalInvoiceNumber = buildInvoiceNumberFromDate(submitTime);
     const finalDate = formatDisplayDate(submitTime);
@@ -816,7 +867,7 @@
       submitTime: timeFormatted
     };
 
-    const btn = event.target;
+    const btn = document.getElementById('savePrintBtn');
     btn.disabled = true;
     btn.innerText = "Saving...";
 
@@ -824,9 +875,14 @@
       const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) });
       const response = await res.json();
       if (response.success) {
+        isSaved = true;
         if (response.invoiceNumber) {
           document.getElementById('inv-number').textContent = response.invoiceNumber;
         }
+        btn.disabled = false;
+        btn.innerText = "🖨️ Print Again";
+        document.getElementById('newInvoiceBtn').style.display = 'flex';
+
         const waSend = confirm(
           "✅ Saved & PDF Generated!\n\n" +
           "PDF: " + response.pdfUrl + "\n\n" +
@@ -841,7 +897,6 @@
           window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
         }
         window.print();
-        setTimeout(() => location.reload(), 1000);
       } else {
         alert("Error: " + response.message);
         if (response.message && response.message.includes("expired")) {
