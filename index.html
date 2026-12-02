@@ -105,12 +105,14 @@
   .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .btn-print{ background: var(--primary); color: #000; }
   .btn-edit{ background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+  .btn-wa{ background: #25D366; color: #fff; }
   .btn-new{ background: #7c5cff; color: #fff; }
 
   @media print {
+    @page { margin: 10mm; }
     body { background: #fff !important; color: #000 !important; padding: 0 !important; }
     body::before, #loginScreen, .form-container, .controls { display: none !important; }
-    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 24px 32px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
+    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 16px 20px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
   }
   @media(max-width: 600px){
     .form-grid, .service-sub-grid { grid-template-columns: 1fr; }
@@ -317,8 +319,9 @@
 
   <!-- CONTROLS -->
   <div class="controls" id="controls">
-    <button class="btn btn-edit" onclick="editInvoice()">✏️ Edit</button>
-    <button class="btn btn-print" id="savePrintBtn" onclick="saveAndPrint(event)">🖨️ Save & Print PDF</button>
+    <button class="btn btn-edit" id="editBtn" onclick="editInvoice()">✏️ Edit</button>
+    <button class="btn btn-print" id="savePrintBtn" onclick="saveAndPrint()">🖨️ Save & Print PDF</button>
+    <button class="btn btn-wa" id="waShareBtn" style="display:none;" onclick="shareWhatsApp()">📲 WhatsApp</button>
     <button class="btn btn-new" id="newInvoiceBtn" style="display:none;" onclick="location.reload()">➕ New Invoice</button>
   </div>
 </div>
@@ -432,6 +435,7 @@
   let currentCustomerEmail = "";
   let currentServicesList = [];
   let currentInvoiceNumber = "";
+  let savedPdfUrl = "";
   let isSaved = false;
 
   // ============ Init ============
@@ -662,7 +666,7 @@
     document.getElementById("live-total-amount").textContent = t.grand.toFixed(2);
   }
 
-  // ============ Invoice Generation & Form Logic ============
+  // ============ Invoice Generation ============
   function formatPhoneWithCountryCode(code, raw) {
     const cleaned = String(raw || "").trim().replace(/\D/g, '').replace(/^0+/, '');
     return `${(code || "+91").trim()} ${cleaned}`.trim();
@@ -802,6 +806,7 @@
     document.getElementById('inv-date').textContent = formatDisplayDate(now);
     currentInvoiceNumber = buildInvoiceNumberFromDate(now);
     document.getElementById('inv-number').textContent = currentInvoiceNumber;
+    document.title = `Invoice_${currentInvoiceNumber}`;
 
     window._currentMotor = { motorMake, motorType, capacity, serialNo, phase, nextServiceDue };
 
@@ -816,8 +821,21 @@
     document.getElementById('controls').style.display = 'none';
   }
 
-  // ============ Save ============
-  async function saveAndPrint(event) {
+  function shareWhatsApp() {
+    const name = document.getElementById('out-name').textContent;
+    const total = document.getElementById('out-total').textContent;
+    const balance = document.getElementById('out-balance').textContent;
+    const digits = currentFormattedPhone.replace(/\D/g, "");
+    const msg = `নমস্কার ${name},\n\nআপনার A MOTOR CLINIC ইনভয়েস (${currentInvoiceNumber}) তৈরি হয়েছে।\n` +
+                `মোট: ₹${total}\n` +
+                `বাকি: ₹${balance}\n\n` +
+                (savedPdfUrl ? `📄 PDF: ${savedPdfUrl}\n\n` : "") +
+                `ধন্যবাদ!`;
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  // ============ Save & Print PDF ============
+  async function saveAndPrint() {
     if (isSaved) {
       window.print();
       return;
@@ -876,27 +894,23 @@
       const response = await res.json();
       if (response.success) {
         isSaved = true;
+        savedPdfUrl = response.pdfUrl || "";
         if (response.invoiceNumber) {
+          currentInvoiceNumber = response.invoiceNumber;
           document.getElementById('inv-number').textContent = response.invoiceNumber;
         }
+        document.title = `Invoice_${currentInvoiceNumber}`;
+
         btn.disabled = false;
-        btn.innerText = "🖨️ Print Again";
+        btn.innerText = "🖨️ Save PDF";
+        document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('waShareBtn').style.display = 'flex';
         document.getElementById('newInvoiceBtn').style.display = 'flex';
 
-        const waSend = confirm(
-          "✅ Saved & PDF Generated!\n\n" +
-          "PDF: " + response.pdfUrl + "\n\n" +
-          "Send this invoice via WhatsApp to the customer now?"
-        );
-        if (waSend) {
-          const digits = currentFormattedPhone.replace(/\D/g, "");
-          const msg = `নমস্কার ${data.name},\n\nআপনার A MOTOR CLINIC ইনভয়েস (${response.invoiceNumber || finalInvoiceNumber}) তৈরি হয়েছে।\n` +
-                      `মোট: ₹${data.amount}\n` +
-                      `বাকি: ₹${t.balance.toFixed(2)}\n\n` +
-                      `📄 PDF: ${response.pdfUrl}\n\nধন্যবাদ!`;
-          window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
-        }
-        window.print();
+        alert("✅ Saved!");
+        setTimeout(() => {
+          window.print();
+        }, 300);
       } else {
         alert("Error: " + response.message);
         if (response.message && response.message.includes("expired")) {
