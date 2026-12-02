@@ -67,6 +67,7 @@
   .service-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .service-card-title { font-size: 0.85rem; font-weight: 600; color: var(--primary); }
   .btn-remove-service { background: rgba(255,77,77,0.14); color: #ff7b7b; border: 1px solid rgba(255,77,77,0.35); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .btn-remove-service:hover { background: rgba(255,77,77,0.25); }
   .service-sub-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .service-card .form-group { margin-bottom: 12px; }
   .service-card .form-group:last-child, .service-sub-grid .form-group { margin-bottom: 0; }
@@ -86,9 +87,8 @@
   .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 44px 48px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); margin-bottom: 90px; }
   .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 30px; border-bottom: 2px solid #00a876; padding-bottom: 16px; }
   .brand-row{ display: flex; align-items: center; gap: 10px; }
-  .brand-logo-img{ width: 36px; height: 36px; object-fit: contain; }
-  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
-  .brand-sub{ font-size: 0.72rem; color: #00a876; font-weight: 700; letter-spacing: 0.8px; }
+  .brand-logo-img{ width: 32px; height: 32px; object-fit: contain; }
+  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
 
   .clinic-meta-right{ text-align: right; font-size: 0.78rem; color: #4b5563; line-height: 1.55; }
   .clinic-meta-line{ display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -157,7 +157,7 @@
 </head>
 <body>
 
-<div id="saveToast" class="save-toast">✅ Invoice Saved Successfully!</div>
+<div id="saveToast" class="save-toast">Invoice Saved Successfully!</div>
 
 <!-- LOGIN -->
 <div id="loginScreen">
@@ -305,14 +305,9 @@
   <!-- INVOICE PREVIEW -->
   <div class="invoice-container" id="invoiceContainer">
     <div class="inv-top">
-      <div>
-        <div class="brand-row">
-          <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
-          <div>
-            <div class="brand-text" id="clinic-brand-name"></div>
-            <div class="brand-sub">ELECTRIC MOTOR REPAIR &amp; SERVICE</div>
-          </div>
-        </div>
+      <div class="brand-row">
+        <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
+        <span class="brand-text" id="clinic-brand-name"></span>
       </div>
       <div class="clinic-meta-right">
         <div class="clinic-meta-line" id="clinic-address-row">
@@ -454,7 +449,7 @@
 
   function applyClinicConfig() {
     const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
-    const brand = String(cfg.brandName || "A MOTOR CLINIC").trim();
+    const brand = String(cfg.brandName || "").trim();
     const logo = String(cfg.logoPath || "").trim();
     const address = String(cfg.address || "").trim();
     const phone = String(cfg.phone || "").trim();
@@ -464,7 +459,7 @@
     if (logo) { logoEl.src = logo; logoEl.style.display = ""; }
     else { logoEl.removeAttribute("src"); logoEl.style.display = "none"; }
 
-    document.getElementById("clinic-brand-name").textContent = brand.toUpperCase().startsWith("A ") ? brand : "A " + brand;
+    document.getElementById("clinic-brand-name").textContent = brand;
     document.getElementById("clinic-address").textContent = address;
     document.getElementById("clinic-address-row").style.display = address ? "flex" : "none";
     document.getElementById("clinic-phone").textContent = phone;
@@ -1025,6 +1020,7 @@
       originalDate: originalInvoiceDate,
       clinicInfo: {
         brandName: cfg.brandName || "",
+        logoPath: cfg.logoPath || "",
         address: cfg.address || "",
         phone: cfg.phone || "",
         email: cfg.email || "",
