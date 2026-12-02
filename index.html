@@ -222,7 +222,7 @@
       <div class="form-group"><label>Motor Make / Brand</label><input type="text" id="input-motor-make" placeholder="e.g., Crompton, Kirloskar"></div>
       <div class="form-group">
         <label>Motor Type</label>
-        <select id="input-motor-type">
+        <select id="input-motor-type" onchange="handleMotorTypeChange()">
           <option value="">-- Select --</option>
           <option>AC Induction</option>
           <option>DC Motor</option>
@@ -231,6 +231,7 @@
           <option>Slip Ring</option>
           <option>Other</option>
         </select>
+        <input type="text" id="input-motor-type-other" placeholder="Type motor type" style="display: none; margin-top: 8px;">
       </div>
     </div>
     <div class="form-grid">
@@ -401,6 +402,14 @@
     { name: "United States", code: "+1" }
   ];
 
+  const STANDARD_MOTOR_TYPES = [
+    "AC Induction",
+    "DC Motor",
+    "Submersible",
+    "Servo Motor",
+    "Slip Ring"
+  ];
+
   let currentFormattedPhone = "";
   let currentCustomerEmail = "";
   let currentServicesList = [];
@@ -420,6 +429,7 @@
     populateCountryCodes();
     addServiceRow();
     applyClinicConfig();
+    handleMotorTypeChange();
 
     const loginTime = localStorage.getItem('loginTime');
     const token = localStorage.getItem('sessionToken');
@@ -445,6 +455,25 @@
       if (index === 0) opt.selected = true;
       sel.appendChild(opt);
     });
+  }
+
+  function handleMotorTypeChange() {
+    const sel = document.getElementById("input-motor-type");
+    const otherInput = document.getElementById("input-motor-type-other");
+    if (sel.value === "Other") {
+      otherInput.style.display = "block";
+    } else {
+      otherInput.style.display = "none";
+      otherInput.value = "";
+    }
+  }
+
+  function getResolvedMotorType() {
+    const selVal = document.getElementById("input-motor-type").value;
+    if (selVal === "Other") {
+      return document.getElementById("input-motor-type-other").value.trim();
+    }
+    return selVal;
   }
 
   function applyClinicConfig() {
@@ -591,7 +620,24 @@
     document.getElementById('input-email').value = rec.email || "";
 
     document.getElementById('input-motor-make').value = rec.motorMake || "";
-    document.getElementById('input-motor-type').value = rec.motorType || "";
+
+    const savedMotorType = String(rec.motorType || "");
+    const typeSelect = document.getElementById('input-motor-type');
+    const typeOtherInput = document.getElementById('input-motor-type-other');
+    if (!savedMotorType) {
+      typeSelect.value = "";
+      typeOtherInput.value = "";
+      typeOtherInput.style.display = "none";
+    } else if (STANDARD_MOTOR_TYPES.includes(savedMotorType)) {
+      typeSelect.value = savedMotorType;
+      typeOtherInput.value = "";
+      typeOtherInput.style.display = "none";
+    } else {
+      typeSelect.value = "Other";
+      typeOtherInput.value = savedMotorType;
+      typeOtherInput.style.display = "block";
+    }
+
     document.getElementById('input-capacity').value = rec.capacity || "";
     document.getElementById('input-phase').value = rec.phase || "";
     document.getElementById('input-serial').value = rec.serialNo || "";
@@ -639,6 +685,8 @@
     document.getElementById('input-email').value = "";
     document.getElementById('input-motor-make').value = "";
     document.getElementById('input-motor-type').value = "";
+    document.getElementById('input-motor-type-other').value = "";
+    document.getElementById('input-motor-type-other').style.display = "none";
     document.getElementById('input-capacity').value = "";
     document.getElementById('input-phase').value = "";
     document.getElementById('input-serial').value = "";
@@ -839,7 +887,7 @@
     const address = document.getElementById('input-address').value.trim();
     const email = document.getElementById('input-email').value.trim();
     const motorMake = document.getElementById('input-motor-make').value.trim();
-    const motorType = document.getElementById('input-motor-type').value;
+    const motorType = getResolvedMotorType();
     const capacity = document.getElementById('input-capacity').value.trim();
     const serialNo = document.getElementById('input-serial').value.trim();
     const phase = document.getElementById('input-phase').value;
