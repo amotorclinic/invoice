@@ -11,9 +11,9 @@
   :root{
     --primary:#00ffb2; --bg:#06080f; --surface:rgba(16,24,40,0.55);
     --border:rgba(0,255,178,0.2); --text:#e8eef6; --muted:#8b9bb4;
-    --danger: #ff4d4d;
+    --danger: #ff4d4d; --warning: #fbbf24;
   }
-  body{ background:var(--bg); color:var(--text); line-height:1.6; font-family:'Inter','Segoe UI',Arial,sans-serif; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+  body{ background:var(--bg); color:var(--text); line-height:1.6; font-family:'Inter','Segoe UI',Arial,sans-serif; padding: 30px 16px; display: flex; flex-direction: column; align-items: center; }
   body::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image: radial-gradient(circle at 15% 10%, rgba(0,255,178,0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(124,92,255,0.08), transparent 40%); }
 
   /* Login */
@@ -26,8 +26,28 @@
   .login-msg { margin-top: 15px; font-size: 0.85rem; font-weight: 600; }
 
   /* Form */
-  .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
-  .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 22px; font-size: 1.45rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-container { width: 100%; max-width: 800px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; margin-bottom: 30px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: block; }
+  .form-title-center { color: var(--primary); font-family:'Space Grotesk',sans-serif; margin-bottom: 18px; font-size: 1.45rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Search / Due Collection Bar */
+  .search-panel { background: rgba(0,255,178,0.05); border: 1px dashed var(--border); border-radius: 14px; padding: 14px; margin-bottom: 22px; }
+  .search-panel-title { font-size: 0.78rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .search-row { display: flex; gap: 10px; }
+  .search-row input { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; color: #fff; outline: none; font-size: 0.9rem; }
+  .search-row input:focus { border-color: var(--primary); }
+  .btn-search { background: rgba(0,255,178,0.18); color: var(--primary); border: 1px solid var(--primary); padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-search:hover { background: rgba(0,255,178,0.28); }
+  .search-results { margin-top: 10px; display: none; flex-direction: column; gap: 8px; }
+  .search-item { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .search-item-info { font-size: 0.85rem; }
+  .search-item-info strong { color: #fff; }
+  .badge-due { background: rgba(255,77,77,0.2); color: #ff7b7b; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; margin-left: 6px; }
+  .badge-paid { background: rgba(0,255,178,0.18); color: var(--primary); padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; margin-left: 6px; }
+  .btn-load-inv { background: var(--primary); color: #000; border: none; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+
+  .edit-mode-banner { display: none; background: rgba(251,191,36,0.14); border: 1px solid var(--warning); color: var(--warning); padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; font-size: 0.85rem; font-weight: 600; justify-content: space-between; align-items: center; gap: 10px; }
+  .btn-cancel-update { background: transparent; border: 1px solid var(--warning); color: var(--warning); padding: 4px 10px; border-radius: 16px; font-size: 0.75rem; cursor: pointer; font-weight: 600; }
+
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
   .form-group label { font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
@@ -47,7 +67,6 @@
   .service-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .service-card-title { font-size: 0.85rem; font-weight: 600; color: var(--primary); }
   .btn-remove-service { background: rgba(255,77,77,0.14); color: #ff7b7b; border: 1px solid rgba(255,77,77,0.35); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-  .btn-remove-service:hover { background: rgba(255,77,77,0.25); }
   .service-sub-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .service-card .form-group { margin-bottom: 12px; }
   .service-card .form-group:last-child, .service-sub-grid .form-group { margin-bottom: 0; }
@@ -55,18 +74,21 @@
   .services-footer-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
   .btn-add-service { background: rgba(0,255,178,0.12); color: var(--primary); border: 1px dashed var(--primary); padding: 10px 18px; border-radius: 24px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.25s; }
   .btn-add-service:hover { background: rgba(0,255,178,0.2); }
-  .live-total-box { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .live-total-box { font-size: 0.85rem; font-weight: 600; color: var(--muted); line-height: 1.5; }
   .live-total-box strong { color: var(--primary); font-size: 0.95rem; }
+
+  .btn-pay-full { background: rgba(0,255,178,0.15); color: var(--primary); border: 1px solid var(--primary); padding: 4px 10px; border-radius: 14px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-left: 8px; }
 
   .btn-generate { background: var(--primary); color: #000; padding: 15px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; width: 100%; font-size: 1rem; margin-top: 6px; }
   .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; text-align: center; }
 
   /* Invoice */
-  .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 44px 48px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); }
-  .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 30px; }
+  .invoice-container{ width: 100%; max-width: 800px; background: #ffffff; color: #111827; border-radius: 12px; padding: 44px 48px; display: none; box-shadow: 0 15px 40px rgba(0,0,0,0.35); margin-bottom: 90px; }
+  .inv-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 30px; border-bottom: 2px solid #00a876; padding-bottom: 16px; }
   .brand-row{ display: flex; align-items: center; gap: 10px; }
-  .brand-logo-img{ width: 32px; height: 32px; object-fit: contain; }
-  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
+  .brand-logo-img{ width: 36px; height: 36px; object-fit: contain; }
+  .brand-text{ font-family:'Space Grotesk',sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.4px; color: #1f2937; text-transform: uppercase; }
+  .brand-sub{ font-size: 0.72rem; color: #00a876; font-weight: 700; letter-spacing: 0.8px; }
 
   .clinic-meta-right{ text-align: right; font-size: 0.78rem; color: #4b5563; line-height: 1.55; }
   .clinic-meta-line{ display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -75,8 +97,7 @@
   .inv-sub-header{ display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 20px; }
   .customer-block{ font-size: 0.92rem; color: #1f2937; line-height: 1.5; }
   .customer-name{ font-size: 1.15rem; font-weight: 600; color: #111827; margin-bottom: 2px; }
-  .customer-address{ color: #374151; }
-  .customer-contact{ color: #374151; margin-top: 1px; }
+  .customer-address, .customer-contact{ color: #374151; }
 
   .inv-right-meta{ text-align: right; color: #111827; }
   .inv-big-title{ font-family:'Space Grotesk',sans-serif; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.6px; color: #111827; text-transform: uppercase; margin-bottom: 6px; }
@@ -96,14 +117,21 @@
   .service-desc-text{ color: #6b7280; font-size: 0.8rem; display: block; }
   .category-header td { background: #f3f4f6 !important; font-weight: 700; font-size: 0.72rem; color: #111827; padding: 6px !important; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: none; }
 
-  .total-table{ margin-bottom: 10px; }
+  .total-table{ margin-bottom: 24px; }
   .total-table td { padding: 6px 6px; border-bottom: none; font-size: 0.88rem; }
   .total-row td{ font-weight: 700; font-size: 0.95rem; color: #111827; padding-top: 12px; border-top: 1.5px solid #374151; }
   .balance-row td { font-weight: 700; color: #dc2626; font-size: 0.95rem; }
+  .paid-status-row td { font-weight: 700; color: #059669; font-size: 0.95rem; }
 
-  .controls{ position: fixed; bottom: 30px; right: 30px; display: none; flex-direction: column; gap: 10px; z-index: 100; }
-  .btn{ padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-print{ background: var(--primary); color: #000; }
+  .sig-row { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 12px; }
+  .sig-box { border-top: 1px solid #9ca3af; width: 170px; text-align: center; font-size: 0.78rem; color: #4b5563; padding-top: 6px; }
+
+  .save-toast { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #065f46; color: #ecfdf5; border: 1px solid #10b981; padding: 12px 22px; border-radius: 30px; font-size: 0.9rem; font-weight: 600; z-index: 200; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+
+  .controls{ position: fixed; bottom: 24px; right: 24px; display: none; flex-direction: row; flex-wrap: wrap; gap: 10px; z-index: 100; justify-content: flex-end; }
+  .btn{ padding: 12px 20px; border-radius: 30px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); font-size: 0.9rem; }
+  .btn-save{ background: var(--primary); color: #000; }
+  .btn-print{ background: #3b82f6; color: #fff; }
   .btn-edit{ background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
   .btn-wa{ background: #25D366; color: #fff; }
   .btn-new{ background: #7c5cff; color: #fff; }
@@ -111,17 +139,17 @@
   @media print {
     @page { margin: 10mm; }
     body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-    body::before, #loginScreen, .form-container, .controls { display: none !important; }
-    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 16px 20px !important; max-width: 100% !important; background: #fff !important; color: #000 !important; }
+    body::before, #loginScreen, .form-container, .controls, .save-toast { display: none !important; }
+    .invoice-container { display: block !important; box-shadow: none !important; border-radius: 0 !important; padding: 12px 16px !important; max-width: 100% !important; margin: 0 !important; }
   }
   @media(max-width: 600px){
     .form-grid, .service-sub-grid { grid-template-columns: 1fr; }
-    .phone-row { flex-direction: column; }
+    .phone-row, .search-row { flex-direction: column; }
     .country-select { width: 100% !important; }
     .inv-top, .inv-sub-header { flex-direction: column; gap: 16px; }
     .clinic-meta-right, .inv-right-meta { text-align: left; }
     .clinic-meta-line { justify-content: flex-start; }
-    .controls { bottom: 20px; right: 20px; flex-direction: row; flex-wrap: wrap; }
+    .controls { bottom: 14px; right: 14px; left: 14px; justify-content: center; }
     .invoice-container, .form-container { padding: 20px; }
     .motor-grid { grid-template-columns: 1fr; }
   }
@@ -129,10 +157,12 @@
 </head>
 <body>
 
+<div id="saveToast" class="save-toast">✅ Invoice Saved Successfully!</div>
+
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-box">
-    <h2>🔒 Admin Login</h2>
+    <h2>Admin Login</h2>
     <div id="emailStep">
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 15px;">Enter your Gmail to receive OTP</p>
       <input type="email" id="adminEmail" placeholder="Enter your Gmail">
@@ -153,6 +183,22 @@
   <!-- FORM -->
   <div class="form-container" id="formContainer">
     <h2 class="form-title-center">A MOTOR CLINIC</h2>
+
+    <!-- Search Existing Invoice for Due Collection -->
+    <div class="search-panel">
+      <div class="search-panel-title">Collect Due / Update Existing Invoice</div>
+      <div class="search-row">
+        <input type="text" id="searchQuery" placeholder="Search by Invoice #, Phone, or Customer Name...">
+        <button type="button" class="btn-search" id="searchBtn" onclick="searchOldInvoices()">Search</button>
+      </div>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+
+    <!-- Banner when updating an existing invoice -->
+    <div id="editModeBanner" class="edit-mode-banner">
+      <span id="editModeText">Updating Invoice #...</span>
+      <button type="button" class="btn-cancel-update" onclick="resetToNewInvoice()">Cancel Update</button>
+    </div>
 
     <!-- Customer -->
     <div class="form-grid">
@@ -212,7 +258,7 @@
     </div>
 
     <!-- Billing -->
-    <div class="section-divider">Billing</div>
+    <div class="section-divider">Billing &amp; Payment</div>
     <div class="form-grid">
       <div class="form-group">
         <label>Discount Type</label>
@@ -225,7 +271,10 @@
     </div>
     <div class="form-grid">
       <div class="form-group"><label>GST %</label><input type="number" id="gstPercent" value="0" min="0" max="28" step="0.01" oninput="updateLiveTotal()"></div>
-      <div class="form-group"><label>Advance Paid (₹)</label><input type="number" id="paidAmount" value="0" min="0" step="0.01" oninput="updateLiveTotal()"></div>
+      <div class="form-group">
+        <label>Total Amount Paid (₹) <button type="button" class="btn-pay-full" onclick="fillFullPaid()">Full Paid</button></label>
+        <input type="number" id="paidAmount" value="0" min="0" step="0.01" oninput="updateLiveTotal()">
+      </div>
     </div>
     <div class="form-grid">
       <div class="form-group">
@@ -239,25 +288,31 @@
         </select>
       </div>
       <div class="form-group" style="justify-content: flex-end;">
-        <div class="live-total-box" style="padding: 10px 0;">
+        <div class="live-total-box" style="padding: 6px 0;">
           Sub: ₹<span id="live-subtotal">0.00</span> &nbsp;|&nbsp;
           Disc: -₹<span id="live-discount">0.00</span> &nbsp;|&nbsp;
           GST: ₹<span id="live-gst">0.00</span><br>
-          <strong>Grand Total: ₹<span id="live-total-amount">0.00</span></strong>
+          <strong>Grand Total: ₹<span id="live-total-amount">0.00</span></strong> &nbsp;|&nbsp;
+          <span style="color:#ff7b7b;">Due: ₹<span id="live-balance-amount">0.00</span></span>
         </div>
       </div>
     </div>
 
-    <div class="error-msg" id="errorMsg">⚠️ Please fill up all the fields marked with *</div>
-    <button class="btn-generate" onclick="generateInvoice()">Generate Invoice</button>
+    <div class="error-msg" id="errorMsg">Please fill up all the fields marked with *</div>
+    <button class="btn-generate" onclick="generateInvoice()">Preview Invoice</button>
   </div>
 
   <!-- INVOICE PREVIEW -->
   <div class="invoice-container" id="invoiceContainer">
     <div class="inv-top">
-      <div class="brand-row">
-        <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
-        <span class="brand-text" id="clinic-brand-name"></span>
+      <div>
+        <div class="brand-row">
+          <img id="clinicLogoImg" src="" alt="Clinic Logo" class="brand-logo-img">
+          <div>
+            <div class="brand-text" id="clinic-brand-name"></div>
+            <div class="brand-sub">ELECTRIC MOTOR REPAIR &amp; SERVICE</div>
+          </div>
+        </div>
       </div>
       <div class="clinic-meta-right">
         <div class="clinic-meta-line" id="clinic-address-row">
@@ -286,6 +341,7 @@
         <div class="inv-meta-sub">
           <div>Invoice #: <strong id="inv-number"></strong></div>
           <div>Date: <strong id="inv-date"></strong></div>
+          <div>Payment Mode: <strong id="inv-pay-mode"></strong></div>
         </div>
       </div>
     </div>
@@ -309,20 +365,27 @@
 
     <table class="total-table">
       <tr><td colspan="3" class="text-right">Subtotal:</td><td class="text-right">₹ <span id="out-subtotal">0.00</span></td></tr>
-      <tr><td colspan="3" class="text-right">Discount:</td><td class="text-right">- ₹ <span id="out-discount">0.00</span></td></tr>
-      <tr><td colspan="3" class="text-right">GST:</td><td class="text-right">₹ <span id="out-gst">0.00</span></td></tr>
+      <tr id="row-discount"><td colspan="3" class="text-right">Discount:</td><td class="text-right">- ₹ <span id="out-discount">0.00</span></td></tr>
+      <tr id="row-gst"><td colspan="3" class="text-right">GST:</td><td class="text-right">₹ <span id="out-gst">0.00</span></td></tr>
       <tr class="total-row"><td colspan="3" class="text-right">Grand Total:</td><td class="text-right">₹ <span id="out-total">0.00</span></td></tr>
-      <tr><td colspan="3" class="text-right">Advance Paid:</td><td class="text-right">₹ <span id="out-paid">0.00</span></td></tr>
-      <tr class="balance-row"><td colspan="3" class="text-right">Balance Due:</td><td class="text-right">₹ <span id="out-balance">0.00</span></td></tr>
+      <tr><td colspan="3" class="text-right">Amount Paid:</td><td class="text-right">₹ <span id="out-paid">0.00</span></td></tr>
+      <tr class="balance-row" id="row-balance"><td colspan="3" class="text-right">Balance Due:</td><td class="text-right">₹ <span id="out-balance">0.00</span></td></tr>
+      <tr class="paid-status-row" id="row-fully-paid" style="display:none;"><td colspan="3" class="text-right">Status:</td><td class="text-right">FULLY PAID</td></tr>
     </table>
+
+    <div class="sig-row">
+      <div class="sig-box">Customer Signature</div>
+      <div class="sig-box">Authorized Signatory</div>
+    </div>
   </div>
 
   <!-- CONTROLS -->
   <div class="controls" id="controls">
-    <button class="btn btn-edit" id="editBtn" onclick="editInvoice()">✏️ Edit</button>
-    <button class="btn btn-print" id="savePrintBtn" onclick="saveAndPrint()">🖨️ Save & Print PDF</button>
-    <button class="btn btn-wa" id="waShareBtn" style="display:none;" onclick="shareWhatsApp()">📲 WhatsApp</button>
-    <button class="btn btn-new" id="newInvoiceBtn" style="display:none;" onclick="location.reload()">➕ New Invoice</button>
+    <button class="btn btn-edit" id="editBtn" onclick="editInvoice()">Edit</button>
+    <button class="btn btn-save" id="saveBtn" onclick="saveInvoiceOnly()">Save Invoice</button>
+    <button class="btn btn-print" id="printBtn" style="display:none;" onclick="window.print()">Print PDF</button>
+    <button class="btn btn-wa" id="waShareBtn" style="display:none;" onclick="shareWhatsApp()">WhatsApp</button>
+    <button class="btn btn-new" id="newInvoiceBtn" style="display:none;" onclick="resetToNewInvoice()">New Invoice</button>
   </div>
 </div>
 
@@ -332,111 +395,30 @@
 
   const COUNTRY_CODES = [
     { name: "India", code: "+91" },
-    { name: "Afghanistan", code: "+93" }, { name: "Albania", code: "+355" },
-    { name: "Algeria", code: "+213" }, { name: "Andorra", code: "+376" },
-    { name: "Angola", code: "+244" }, { name: "Antigua and Barbuda", code: "+1-268" },
-    { name: "Argentina", code: "+54" }, { name: "Armenia", code: "+374" },
-    { name: "Australia", code: "+61" }, { name: "Austria", code: "+43" },
-    { name: "Azerbaijan", code: "+994" }, { name: "Bahamas", code: "+1-242" },
-    { name: "Bahrain", code: "+973" }, { name: "Bangladesh", code: "+880" },
-    { name: "Barbados", code: "+1-246" }, { name: "Belarus", code: "+375" },
-    { name: "Belgium", code: "+32" }, { name: "Belize", code: "+501" },
-    { name: "Benin", code: "+229" }, { name: "Bhutan", code: "+975" },
-    { name: "Bolivia", code: "+591" }, { name: "Bosnia and Herzegovina", code: "+387" },
-    { name: "Botswana", code: "+267" }, { name: "Brazil", code: "+55" },
-    { name: "Brunei", code: "+673" }, { name: "Bulgaria", code: "+359" },
-    { name: "Burkina Faso", code: "+226" }, { name: "Burundi", code: "+257" },
-    { name: "Cabo Verde", code: "+238" }, { name: "Cambodia", code: "+855" },
-    { name: "Cameroon", code: "+237" }, { name: "Canada", code: "+1" },
-    { name: "Central African Republic", code: "+236" }, { name: "Chad", code: "+235" },
-    { name: "Chile", code: "+56" }, { name: "China", code: "+86" },
-    { name: "Colombia", code: "+57" }, { name: "Comoros", code: "+269" },
-    { name: "Congo (Congo-Brazzaville)", code: "+242" }, { name: "Costa Rica", code: "+506" },
-    { name: "Croatia", code: "+385" }, { name: "Cuba", code: "+53" },
-    { name: "Cyprus", code: "+357" }, { name: "Czechia", code: "+420" },
-    { name: "DR Congo", code: "+243" }, { name: "Denmark", code: "+45" },
-    { name: "Djibouti", code: "+253" }, { name: "Dominica", code: "+1-767" },
-    { name: "Dominican Republic", code: "+1-809" }, { name: "Ecuador", code: "+593" },
-    { name: "Egypt", code: "+20" }, { name: "El Salvador", code: "+503" },
-    { name: "Equatorial Guinea", code: "+240" }, { name: "Eritrea", code: "+291" },
-    { name: "Estonia", code: "+372" }, { name: "Eswatini", code: "+268" },
-    { name: "Ethiopia", code: "+251" }, { name: "Fiji", code: "+679" },
-    { name: "Finland", code: "+358" }, { name: "France", code: "+33" },
-    { name: "Gabon", code: "+241" }, { name: "Gambia", code: "+220" },
-    { name: "Georgia", code: "+995" }, { name: "Germany", code: "+49" },
-    { name: "Ghana", code: "+233" }, { name: "Greece", code: "+30" },
-    { name: "Grenada", code: "+1-473" }, { name: "Guatemala", code: "+502" },
-    { name: "Guinea", code: "+224" }, { name: "Guinea-Bissau", code: "+245" },
-    { name: "Guyana", code: "+592" }, { name: "Haiti", code: "+509" },
-    { name: "Honduras", code: "+504" }, { name: "Hungary", code: "+36" },
-    { name: "Iceland", code: "+354" }, { name: "Indonesia", code: "+62" },
-    { name: "Iran", code: "+98" }, { name: "Iraq", code: "+964" },
-    { name: "Ireland", code: "+353" }, { name: "Israel", code: "+972" },
-    { name: "Italy", code: "+39" }, { name: "Jamaica", code: "+1-876" },
-    { name: "Japan", code: "+81" }, { name: "Jordan", code: "+962" },
-    { name: "Kazakhstan", code: "+7" }, { name: "Kenya", code: "+254" },
-    { name: "Kiribati", code: "+686" }, { name: "Kuwait", code: "+965" },
-    { name: "Kyrgyzstan", code: "+996" }, { name: "Laos", code: "+856" },
-    { name: "Latvia", code: "+371" }, { name: "Lebanon", code: "+961" },
-    { name: "Lesotho", code: "+266" }, { name: "Liberia", code: "+231" },
-    { name: "Libya", code: "+218" }, { name: "Liechtenstein", code: "+423" },
-    { name: "Lithuania", code: "+370" }, { name: "Luxembourg", code: "+352" },
-    { name: "Madagascar", code: "+261" }, { name: "Malawi", code: "+265" },
-    { name: "Malaysia", code: "+60" }, { name: "Maldives", code: "+960" },
-    { name: "Mali", code: "+223" }, { name: "Malta", code: "+356" },
-    { name: "Marshall Islands", code: "+692" }, { name: "Mauritania", code: "+222" },
-    { name: "Mauritius", code: "+230" }, { name: "Mexico", code: "+52" },
-    { name: "Micronesia", code: "+691" }, { name: "Moldova", code: "+373" },
-    { name: "Monaco", code: "+377" }, { name: "Mongolia", code: "+976" },
-    { name: "Montenegro", code: "+382" }, { name: "Morocco", code: "+212" },
-    { name: "Mozambique", code: "+258" }, { name: "Myanmar", code: "+95" },
-    { name: "Namibia", code: "+264" }, { name: "Nauru", code: "+674" },
-    { name: "Nepal", code: "+977" }, { name: "Netherlands", code: "+31" },
-    { name: "New Zealand", code: "+64" }, { name: "Nicaragua", code: "+505" },
-    { name: "Niger", code: "+227" }, { name: "Nigeria", code: "+234" },
-    { name: "North Korea", code: "+850" }, { name: "North Macedonia", code: "+389" },
-    { name: "Norway", code: "+47" }, { name: "Oman", code: "+968" },
-    { name: "Pakistan", code: "+92" }, { name: "Palau", code: "+680" },
-    { name: "Palestine", code: "+970" }, { name: "Panama", code: "+507" },
-    { name: "Papua New Guinea", code: "+675" }, { name: "Paraguay", code: "+595" },
-    { name: "Peru", code: "+51" }, { name: "Philippines", code: "+63" },
-    { name: "Poland", code: "+48" }, { name: "Portugal", code: "+351" },
-    { name: "Qatar", code: "+974" }, { name: "Romania", code: "+40" },
-    { name: "Russia", code: "+7" }, { name: "Rwanda", code: "+250" },
-    { name: "Saint Kitts and Nevis", code: "+1-869" }, { name: "Saint Lucia", code: "+1-758" },
-    { name: "Saint Vincent and the Grenadines", code: "+1-784" }, { name: "Samoa", code: "+685" },
-    { name: "San Marino", code: "+378" }, { name: "Sao Tome and Principe", code: "+239" },
-    { name: "Saudi Arabia", code: "+966" }, { name: "Senegal", code: "+221" },
-    { name: "Serbia", code: "+381" }, { name: "Seychelles", code: "+248" },
-    { name: "Sierra Leone", code: "+232" }, { name: "Singapore", code: "+65" },
-    { name: "Slovakia", code: "+421" }, { name: "Slovenia", code: "+386" },
-    { name: "Solomon Islands", code: "+677" }, { name: "Somalia", code: "+252" },
-    { name: "South Africa", code: "+27" }, { name: "South Korea", code: "+82" },
-    { name: "South Sudan", code: "+211" }, { name: "Spain", code: "+34" },
-    { name: "Sri Lanka", code: "+94" }, { name: "Sudan", code: "+249" },
-    { name: "Suriname", code: "+597" }, { name: "Sweden", code: "+46" },
-    { name: "Switzerland", code: "+41" }, { name: "Syria", code: "+963" },
-    { name: "Taiwan", code: "+886" }, { name: "Tajikistan", code: "+992" },
-    { name: "Tanzania", code: "+255" }, { name: "Thailand", code: "+66" },
-    { name: "Timor-Leste", code: "+670" }, { name: "Togo", code: "+228" },
-    { name: "Tonga", code: "+676" }, { name: "Trinidad and Tobago", code: "+1-868" },
-    { name: "Tunisia", code: "+216" }, { name: "Turkey", code: "+90" },
-    { name: "Turkmenistan", code: "+993" }, { name: "Tuvalu", code: "+688" },
-    { name: "Uganda", code: "+256" }, { name: "Ukraine", code: "+380" },
-    { name: "United Arab Emirates", code: "+971" }, { name: "United Kingdom", code: "+44" },
-    { name: "United States", code: "+1" }, { name: "Uruguay", code: "+598" },
-    { name: "Uzbekistan", code: "+998" }, { name: "Vanuatu", code: "+678" },
-    { name: "Vatican City", code: "+379" }, { name: "Venezuela", code: "+58" },
-    { name: "Vietnam", code: "+84" }, { name: "Yemen", code: "+967" },
-    { name: "Zambia", code: "+260" }, { name: "Zimbabwe", code: "+263" }
+    { name: "Bangladesh", code: "+880" },
+    { name: "Nepal", code: "+977" },
+    { name: "Bhutan", code: "+975" },
+    { name: "Sri Lanka", code: "+94" },
+    { name: "United Arab Emirates", code: "+971" },
+    { name: "Saudi Arabia", code: "+966" },
+    { name: "Qatar", code: "+974" },
+    { name: "United Kingdom", code: "+44" },
+    { name: "United States", code: "+1" }
   ];
 
   let currentFormattedPhone = "";
   let currentCustomerEmail = "";
   let currentServicesList = [];
   let currentInvoiceNumber = "";
+  let currentInvoiceDate = "";
   let savedPdfUrl = "";
   let isSaved = false;
+
+  // Update state variables
+  let isUpdatingExisting = false;
+  let existingInvoiceNumber = "";
+  let originalInvoiceDate = "";
+  let searchedRecordsCache = [];
 
   // ============ Init ============
   window.onload = function() {
@@ -447,7 +429,7 @@
     const loginTime = localStorage.getItem('loginTime');
     const token = localStorage.getItem('sessionToken');
     if (loginTime && token) {
-      const passed = Date.now() - parseInt(loginTime);
+      const passed = Date.now() - parseInt(loginTime, 10);
       if (passed < SESSION_DURATION_MS) {
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('mainApp').style.display = 'flex';
@@ -472,7 +454,7 @@
 
   function applyClinicConfig() {
     const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
-    const brand = String(cfg.brandName || "").trim();
+    const brand = String(cfg.brandName || "A MOTOR CLINIC").trim();
     const logo = String(cfg.logoPath || "").trim();
     const address = String(cfg.address || "").trim();
     const phone = String(cfg.phone || "").trim();
@@ -482,20 +464,13 @@
     if (logo) { logoEl.src = logo; logoEl.style.display = ""; }
     else { logoEl.removeAttribute("src"); logoEl.style.display = "none"; }
 
-    document.getElementById("clinic-brand-name").textContent = brand;
-
+    document.getElementById("clinic-brand-name").textContent = brand.toUpperCase().startsWith("A ") ? brand : "A " + brand;
     document.getElementById("clinic-address").textContent = address;
     document.getElementById("clinic-address-row").style.display = address ? "flex" : "none";
-
     document.getElementById("clinic-phone").textContent = phone;
     document.getElementById("clinic-phone-row").style.display = phone ? "flex" : "none";
-
     document.getElementById("clinic-email").textContent = email;
     document.getElementById("clinic-email-row").style.display = email ? "flex" : "none";
-
-    if (cfg.defaultGstPercent && !document.getElementById("gstPercent").value) {
-      document.getElementById("gstPercent").value = cfg.defaultGstPercent;
-    }
   }
 
   // ============ Auth ============
@@ -538,6 +513,157 @@
     } catch (e) {
       msg.style.color = "var(--danger)"; msg.innerText = "Error verifying OTP.";
     }
+  }
+
+  // ============ Search & Load Old Invoice ============
+  async function searchOldInvoices() {
+    const q = document.getElementById('searchQuery').value.trim();
+    const resultsBox = document.getElementById('searchResults');
+    const btn = document.getElementById('searchBtn');
+    if (!q) return;
+
+    btn.disabled = true;
+    btn.innerText = "Searching...";
+    resultsBox.style.display = "flex";
+    resultsBox.innerHTML = `<div style="font-size:0.85rem; color:var(--muted);">Searching records...</div>`;
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'searchInvoice',
+          token: localStorage.getItem('sessionToken'),
+          query: q
+        })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        if (data.message && data.message.includes("expired")) {
+          localStorage.clear();
+          location.reload();
+          return;
+        }
+        resultsBox.innerHTML = `<div style="font-size:0.85rem; color:var(--danger);">${data.message}</div>`;
+      } else {
+        searchedRecordsCache = data.results || [];
+        resultsBox.innerHTML = searchedRecordsCache.map((item, idx) => {
+          const sub = (item.services || []).reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+          const disc = item.discountType === "percent" ? (sub * (Number(item.discountValue) || 0) / 100) : (Number(item.discountValue) || 0);
+          const tax = Math.max(0, sub - disc);
+          const grand = tax + (tax * (Number(item.gstPercent) || 0) / 100);
+          const paid = Number(item.paidAmount) || 0;
+          const due = Math.max(0, grand - paid);
+
+          const badge = due > 0
+            ? `<span class="badge-due">Due: ₹${due.toFixed(2)}</span>`
+            : `<span class="badge-paid">PAID</span>`;
+
+          return `
+            <div class="search-item">
+              <div class="search-item-info">
+                <strong>#${item.invoiceNumber}</strong> (${item.date}) — ${item.name} (${item.phone}) ${badge}
+              </div>
+              <button type="button" class="btn-load-inv" onclick="loadInvoiceIntoForm(${idx})">Select</button>
+            </div>
+          `;
+        }).join("");
+      }
+    } catch (err) {
+      resultsBox.innerHTML = `<div style="font-size:0.85rem; color:var(--danger);">Search error: ${err}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Search";
+    }
+  }
+
+  function loadInvoiceIntoForm(index) {
+    const rec = searchedRecordsCache[index];
+    if (!rec) return;
+
+    isUpdatingExisting = true;
+    existingInvoiceNumber = rec.invoiceNumber;
+    originalInvoiceDate = rec.date;
+    isSaved = false;
+
+    document.getElementById('editModeBanner').style.display = 'flex';
+    document.getElementById('editModeText').textContent = `Updating Invoice #${rec.invoiceNumber} (Dated: ${rec.date})`;
+    document.getElementById('searchResults').style.display = 'none';
+
+    document.getElementById('input-name').value = rec.name || "";
+    const rawPhone = String(rec.phone || "").replace(/^\+91\s*/, "").replace(/\D/g, "");
+    document.getElementById('input-phone').value = rawPhone;
+    document.getElementById('input-address').value = rec.address || "";
+    document.getElementById('input-email').value = rec.email || "";
+
+    document.getElementById('input-motor-make').value = rec.motorMake || "";
+    document.getElementById('input-motor-type').value = rec.motorType || "";
+    document.getElementById('input-capacity').value = rec.capacity || "";
+    document.getElementById('input-phase').value = rec.phase || "";
+    document.getElementById('input-serial').value = rec.serialNo || "";
+
+    if (rec.nextServiceDue && rec.nextServiceDue.includes("/")) {
+      const parts = rec.nextServiceDue.split("/");
+      if (parts.length === 3) {
+        document.getElementById('input-next-service').value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+    } else {
+      document.getElementById('input-next-service').value = "";
+    }
+
+    const container = document.getElementById("servicesContainer");
+    container.innerHTML = "";
+    if (Array.isArray(rec.services) && rec.services.length > 0) {
+      rec.services.forEach(svc => addServiceRow(svc));
+    } else {
+      addServiceRow();
+    }
+
+    document.getElementById('discountType').value = rec.discountType || "flat";
+    document.getElementById('discountValue').value = rec.discountValue || 0;
+    document.getElementById('gstPercent').value = rec.gstPercent || 0;
+    document.getElementById('paidAmount').value = rec.paidAmount || 0;
+    document.getElementById('paymentMode').value = rec.paymentMode || "Cash";
+
+    updateLiveTotal();
+  }
+
+  function resetToNewInvoice() {
+    isUpdatingExisting = false;
+    existingInvoiceNumber = "";
+    originalInvoiceDate = "";
+    isSaved = false;
+    savedPdfUrl = "";
+
+    document.getElementById('editModeBanner').style.display = 'none';
+    document.getElementById('searchQuery').value = "";
+    document.getElementById('searchResults').style.display = 'none';
+
+    document.getElementById('input-name').value = "";
+    document.getElementById('input-phone').value = "";
+    document.getElementById('input-address').value = "";
+    document.getElementById('input-email').value = "";
+    document.getElementById('input-motor-make').value = "";
+    document.getElementById('input-motor-type').value = "";
+    document.getElementById('input-capacity').value = "";
+    document.getElementById('input-phase').value = "";
+    document.getElementById('input-serial').value = "";
+    document.getElementById('input-next-service').value = "";
+
+    const container = document.getElementById("servicesContainer");
+    container.innerHTML = "";
+    addServiceRow();
+
+    document.getElementById('discountType').value = "flat";
+    document.getElementById('discountValue').value = "0";
+    document.getElementById('gstPercent').value = "0";
+    document.getElementById('paidAmount').value = "0";
+    document.getElementById('paymentMode').value = "Cash";
+
+    updateLiveTotal();
+
+    document.getElementById('formContainer').style.display = 'block';
+    document.getElementById('invoiceContainer').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
   }
 
   // ============ Services & Labour Qty Logic ============
@@ -664,26 +790,37 @@
     document.getElementById("live-discount").textContent = t.discount.toFixed(2);
     document.getElementById("live-gst").textContent = t.gst.toFixed(2);
     document.getElementById("live-total-amount").textContent = t.grand.toFixed(2);
+    document.getElementById("live-balance-amount").textContent = Math.max(0, t.balance).toFixed(2);
   }
 
-  // ============ Invoice Generation ============
+  function fillFullPaid() {
+    const t = computeLiveTotals();
+    document.getElementById("paidAmount").value = t.grand.toFixed(2);
+    updateLiveTotal();
+  }
+
+  // ============ Invoice Preview Generation ============
   function formatPhoneWithCountryCode(code, raw) {
     const cleaned = String(raw || "").trim().replace(/\D/g, '').replace(/^0+/, '');
     return `${(code || "+91").trim()} ${cleaned}`.trim();
   }
+
   function buildInvoiceNumberFromDate(d) {
     const dd = String(d.getDate()).padStart(2,'0');
     const mm = String(d.getMonth()+1).padStart(2,'0');
     const yy = String(d.getFullYear()).slice(-2);
     const hh = String(d.getHours()).padStart(2,'0');
     const mn = String(d.getMinutes()).padStart(2,'0');
-    return `${dd}${mm}${yy}A${hh}${mn}`;
+    const ss = String(d.getSeconds()).padStart(2,'0');
+    return `${dd}${mm}${yy}A${hh}${mn}${ss}`;
   }
+
   function formatDisplayDate(d) {
     const dd = String(d.getDate()).padStart(2,'0');
     const mm = String(d.getMonth()+1).padStart(2,'0');
     return `${dd}/${mm}/${d.getFullYear()}`;
   }
+
   function formatDateInput(val) {
     if (!val) return "";
     const p = val.split("-");
@@ -692,7 +829,7 @@
 
   function showFormError(msg) {
     const errEl = document.getElementById('errorMsg');
-    errEl.textContent = "⚠️ " + msg;
+    errEl.textContent = msg;
     errEl.style.display = 'block';
     errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -742,7 +879,7 @@
 
     const t = computeLiveTotals();
     if (t.paid > t.grand) {
-      return showFormError("Advance Paid cannot be greater than Grand Total.");
+      return showFormError("Amount Paid cannot be greater than Grand Total.");
     }
 
     document.getElementById('errorMsg').style.display = 'none';
@@ -755,11 +892,12 @@
     document.getElementById('out-name').textContent = name;
     document.getElementById('out-address').textContent = address;
     document.getElementById('out-contact').textContent = email ? `${formattedPhone} | ${email}` : formattedPhone;
+    document.getElementById('inv-pay-mode').textContent = document.getElementById('paymentMode').value;
 
     // Motor block
     const motorFields = [
       ["Make", motorMake], ["Type", motorType], ["Capacity", capacity],
-      ["Phase", phase], ["Serial No", serialNo]
+      ["Phase", phase], ["Serial No", serialNo], ["Next Service", nextServiceDue]
     ].filter(x => x[1]);
     const motorBlock = document.getElementById('motorBlock');
     const motorGrid = document.getElementById('motorDetailsGrid');
@@ -797,18 +935,42 @@
 
     document.getElementById('out-subtotal').textContent = t.subtotal.toFixed(2);
     document.getElementById('out-discount').textContent = t.discount.toFixed(2);
+    document.getElementById('row-discount').style.display = t.discount > 0 ? "" : "none";
+
     document.getElementById('out-gst').textContent = t.gst.toFixed(2);
+    document.getElementById('row-gst').style.display = t.gst > 0 ? "" : "none";
+
     document.getElementById('out-total').textContent = t.grand.toFixed(2);
     document.getElementById('out-paid').textContent = t.paid.toFixed(2);
     document.getElementById('out-balance').textContent = t.balance.toFixed(2);
 
+    if (t.balance > 0) {
+      document.getElementById('row-balance').style.display = "";
+      document.getElementById('row-fully-paid').style.display = "none";
+    } else {
+      document.getElementById('row-balance').style.display = "none";
+      document.getElementById('row-fully-paid').style.display = "";
+    }
+
     const now = new Date();
-    document.getElementById('inv-date').textContent = formatDisplayDate(now);
-    currentInvoiceNumber = buildInvoiceNumberFromDate(now);
+    currentInvoiceDate = isUpdatingExisting && originalInvoiceDate ? originalInvoiceDate : formatDisplayDate(now);
+    currentInvoiceNumber = isUpdatingExisting && existingInvoiceNumber ? existingInvoiceNumber : buildInvoiceNumberFromDate(now);
+
+    document.getElementById('inv-date').textContent = currentInvoiceDate;
     document.getElementById('inv-number').textContent = currentInvoiceNumber;
     document.title = `Invoice_${currentInvoiceNumber}`;
 
     window._currentMotor = { motorMake, motorType, capacity, serialNo, phase, nextServiceDue };
+
+    // Reset button states for preview
+    isSaved = false;
+    document.getElementById('saveBtn').style.display = 'flex';
+    document.getElementById('saveBtn').disabled = false;
+    document.getElementById('saveBtn').innerText = isUpdatingExisting ? "Update & Save" : "Save Invoice";
+    document.getElementById('editBtn').style.display = 'flex';
+    document.getElementById('printBtn').style.display = 'none';
+    document.getElementById('waShareBtn').style.display = 'none';
+    document.getElementById('newInvoiceBtn').style.display = 'none';
 
     document.getElementById('formContainer').style.display = 'none';
     document.getElementById('invoiceContainer').style.display = 'block';
@@ -824,30 +986,32 @@
   function shareWhatsApp() {
     const name = document.getElementById('out-name').textContent;
     const total = document.getElementById('out-total').textContent;
+    const paid = document.getElementById('out-paid').textContent;
     const balance = document.getElementById('out-balance').textContent;
     const digits = currentFormattedPhone.replace(/\D/g, "");
-    const msg = `নমস্কার ${name},\n\nআপনার A MOTOR CLINIC ইনভয়েস (${currentInvoiceNumber}) তৈরি হয়েছে।\n` +
-                `মোট: ₹${total}\n` +
-                `বাকি: ₹${balance}\n\n` +
-                (savedPdfUrl ? `📄 PDF: ${savedPdfUrl}\n\n` : "") +
-                `ধন্যবাদ!`;
+
+    const statusLine = parseFloat(balance) > 0
+      ? `Paid: ₹${paid}\nBalance Due: ₹${balance}`
+      : `Paid: ₹${paid} (FULLY PAID)`;
+
+    const msg = `Hello ${name},\n\nYour invoice (${currentInvoiceNumber}) from A MOTOR CLINIC is ready.\n` +
+                `Total Amount: ₹${total}\n` +
+                `${statusLine}\n\n` +
+                (savedPdfUrl ? `Download PDF: ${savedPdfUrl}\n\n` : "") +
+                `Thank you!`;
     window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
-  // ============ Save & Print PDF ============
-  async function saveAndPrint() {
-    if (isSaved) {
-      window.print();
-      return;
-    }
+  function showToast(text) {
+    const toast = document.getElementById('saveToast');
+    toast.textContent = text;
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  }
 
-    const submitTime = new Date();
-    const finalInvoiceNumber = buildInvoiceNumberFromDate(submitTime);
-    const finalDate = formatDisplayDate(submitTime);
-    const timeFormatted = submitTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    document.getElementById('inv-number').textContent = finalInvoiceNumber;
-    document.getElementById('inv-date').textContent = finalDate;
+  // ============ Save Invoice Only (No Forced Print) ============
+  async function saveInvoiceOnly() {
+    if (isSaved) return;
 
     const cfg = (typeof CLINIC_CONFIG !== "undefined") ? CLINIC_CONFIG : {};
     const t = computeLiveTotals();
@@ -856,6 +1020,9 @@
     const data = {
       action: 'saveInvoice',
       token: localStorage.getItem('sessionToken'),
+      isUpdate: isUpdatingExisting,
+      existingInvoiceNumber: existingInvoiceNumber,
+      originalDate: originalInvoiceDate,
       clinicInfo: {
         brandName: cfg.brandName || "",
         address: cfg.address || "",
@@ -878,14 +1045,10 @@
       discountValue: parseFloat(document.getElementById('discountValue').value) || 0,
       gstPercent: parseFloat(document.getElementById('gstPercent').value) || 0,
       paidAmount: parseFloat(document.getElementById('paidAmount').value) || 0,
-      paymentMode: document.getElementById('paymentMode').value,
-      amount: t.grand.toFixed(2),
-      invoiceNumber: finalInvoiceNumber,
-      date: finalDate,
-      submitTime: timeFormatted
+      paymentMode: document.getElementById('paymentMode').value
     };
 
-    const btn = document.getElementById('savePrintBtn');
+    const btn = document.getElementById('saveBtn');
     btn.disabled = true;
     btn.innerText = "Saving...";
 
@@ -899,18 +1062,20 @@
           currentInvoiceNumber = response.invoiceNumber;
           document.getElementById('inv-number').textContent = response.invoiceNumber;
         }
+        if (response.date) {
+          currentInvoiceDate = response.date;
+          document.getElementById('inv-date').textContent = response.date;
+        }
         document.title = `Invoice_${currentInvoiceNumber}`;
 
-        btn.disabled = false;
-        btn.innerText = "🖨️ Save PDF";
+        // Hide Save & Edit buttons; Show Print, WhatsApp & New Invoice buttons
+        btn.style.display = 'none';
         document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('printBtn').style.display = 'flex';
         document.getElementById('waShareBtn').style.display = 'flex';
         document.getElementById('newInvoiceBtn').style.display = 'flex';
 
-        alert("✅ Saved!");
-        setTimeout(() => {
-          window.print();
-        }, 300);
+        showToast(isUpdatingExisting ? "Invoice Updated Successfully!" : "Invoice Saved Successfully!");
       } else {
         alert("Error: " + response.message);
         if (response.message && response.message.includes("expired")) {
@@ -918,12 +1083,12 @@
           location.reload();
         }
         btn.disabled = false;
-        btn.innerText = "🖨️ Save & Print PDF";
+        btn.innerText = isUpdatingExisting ? "Update & Save" : "Save Invoice";
       }
     } catch (err) {
       alert("Error saving data: " + err);
       btn.disabled = false;
-      btn.innerText = "🖨️ Save & Print PDF";
+      btn.innerText = isUpdatingExisting ? "Update & Save" : "Save Invoice";
     }
   }
 </script>
